@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 import Testing
 @testable import KodcaKit
 
@@ -102,12 +103,12 @@ struct LearnerTests {
         #expect(learner.quizCount == 4)
     }
 
-    @Test("Terimlerin %80'i öğrenilince unvan bir kez atlıyor")
+    @Test("40 terim öğrenilince unvan bir kez atlıyor")
     func promotion() {
         var learner = Learner()
         let ids = glossary.terms(at: .vibecoder).map(\.id)
         let needed = learner.neededCount(at: .vibecoder, in: glossary)
-        #expect(needed == 20)
+        #expect(needed == 40)
 
         func learn(_ id: String) {
             learner.record(id, correct: true, now: date(1), calendar: calendar)
@@ -149,10 +150,23 @@ struct QuizTests {
                 #expect(question.options.filter(question.isCorrect).count == 1)
                 if question.kind == .sentence {
                     #expect(question.body.contains(QuizQuestion.blank))
-                    #expect(question.body.range(of: question.term.name, options: .caseInsensitive) == nil)
+                    #expect(question.body.range(ofTerm: question.term.name) == nil)
                 }
             }
         }
+    }
+
+    @Test("Yeni kullanıcıya önce temel terimler soruluyor")
+    func basicsFirst() {
+        var rng = SeededGenerator(seed: 4)
+        let quiz = QuizBuilder.make(for: Learner(), glossary: glossary, using: &rng)
+        #expect(quiz.allSatisfy { $0.term.order < 16 })
+    }
+
+    @Test("Boşluk yalnızca terimin kendisine konuyor")
+    func blanks() {
+        #expect("JavaScript değil Java, java'yı dene".replacingTerm("Java", with: "_") == "JavaScript değil _, _'yı dene")
+        #expect("commit'le ve .env dosyası".replacingTerm(".env", with: "_") == "commit'le ve _ dosyası")
     }
 
     @Test("Tekrar günü gelen terimler mutlaka soruluyor")
@@ -206,7 +220,8 @@ struct WordPickerTests {
 
     @Test("Bütün terimler sırayla geliyor")
     func fullCycle() {
-        #expect(Set((0..<25).map { word(date(1), skips: $0).id }).count == 25)
+        let count = glossary.terms(at: .vibecoder).count
+        #expect(Set((0..<count).map { word(date(1), skips: $0).id }).count == count)
     }
 
     @Test("Kelime kullanıcının seviyesinden geliyor", arguments: Level.allCases)
@@ -220,7 +235,7 @@ struct WordPickerTests {
         let first = word(date(3))
         learner.record(first.id, correct: true, now: date(1), calendar: calendar)
         learner.record(first.id, correct: true, now: date(2), calendar: calendar)
-        #expect(!(0..<50).contains { word(date(3), learner, skips: $0).id == first.id })
+        #expect(!(0..<200).contains { word(date(3), learner, skips: $0).id == first.id })
     }
 
     @Test("2026'dan önceki tarih çökertmiyor")
@@ -252,39 +267,130 @@ struct WordPickerTests {
 
 @Suite("Kayıt")
 struct StoreTests {
-    private func makeStore() -> (LearnerStore, UserDefaults) {
-        let defaults = UserDefaults(suiteName: "test-\(UUID().uuidString)")!
-        return (LearnerStore(defaults: defaults), defaults)
+    private let folder = FileManager.default.temporaryDirectory.appending(path: "kodca-\(UUID().uuidString)")
+    private let defaults = UserDefaults(suiteName: "test-\(UUID().uuidString)")!
+    private var url: URL { folder.appending(path: "kodca.store") }
+
+    private func open(_ access: LearnerStore.Access = .app) -> LearnerStore {
+        LearnerStore(access, url: url, defaults: defaults)
     }
 
-    @Test("Kaydedilen ilerleme aynen geri geliyor")
-    func roundTrip() {
-        let (store, _) = makeStore()
-        #expect(store.load() == Learner())
+    private func sample() -> Learner {
         var learner = Learner(level: .juniorDeveloper, surveyDone: true)
         learner.record("api", correct: true)
+        learner.record("git", correct: false)
         learner.finishQuiz()
+        return learner
+    }
+
+    @Test("Uygulama kapanıp açılınca ilerleme aynen duruyor")
+    func roundTrip() {
+        #expect(open().load() == Learner())
+        open().save(sample())
+        let first = open().load()
+        #expect(first.level == .juniorDeveloper)
+        #expect(first.surveyDone)
+        #expect(first.cards["api"]?.box == 1)
+        #expect(first.cards["git"]?.box == 0)
+        #expect(first.quizCount == 1)
+        #expect(first.currentStreak() == 1)
+    }
+
+    @Test("Kaydı güncellemek ikinci satır açmıyor")
+    func updates() {
+        let store = open()
+        var learner = sample()
         store.save(learner)
-        #expect(store.load() == learner)
+        learner.record("git", correct: true)
+        store.save(learner)
+        #expect(store.load().cards.count == 2)
+        #expect(store.load().cards["git"]?.box == 1)
     }
 
-    @Test("Bozuk kayıt çökertmiyor")
-    func corrupted() {
-        let (store, defaults) = makeStore()
+    @Test("Widget uygulamanın yazdığını okuyor, veritabanı yokken çökmüyor")
+    func widgetReads() {
+        #expect(open(.widget).load() == Learner())
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+        let app = open()
+        app.save(sample())
+        #expect(open(.widget).load().level == .juniorDeveloper)
+        #expect(open(.widget).currentWord().level == .juniorDeveloper)
+        // Uygulama açıkken yapılan değişiklik de görünmeli.
+        var learner = app.load()
+        learner.level = .developer
+        app.save(learner)
+        #expect(open(.widget).load().level == .developer)
+    }
+
+    @Test("İlk sürümün kaydı bir kez taşınıyor")
+    func legacyImport() throws {
+        defaults.set(try JSONEncoder().encode(sample()), forKey: "learner")
+        #expect(open().load().cards["api"]?.box == 1)
+        #expect(defaults.data(forKey: "learner") == nil)
+        #expect(open().load().level == .juniorDeveloper)
+    }
+
+    @Test("Bozuk eski kayıt ve bozuk veritabanı çökertmiyor")
+    func corrupted() throws {
         defaults.set(Data("bozuk".utf8), forKey: "learner")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data(repeating: 7, count: 9000).write(to: url)
+        let store = open()
         #expect(store.load() == Learner())
+        store.save(sample())
+        #expect(open().load().quizCount == 1)
+        #expect(FileManager.default.fileExists(atPath: url.path + ".bozuk"))
     }
 
-    @Test("Kelime atlamak ilerlemeyi etkilemiyor, sıfırlamak ikisini de siliyor")
-    func skipsAndReset() {
-        let (store, _) = makeStore()
-        store.save(Learner(level: .developer, surveyDone: true))
+    @Test("İki cihazdan gelen kopyalarda en yenisi geçerli, seri korunuyor")
+    func mergesDevices() throws {
+        let context = ModelContext(Database.open(at: url, iCloudContainer: nil))
+        context.insert(CardRecord(termID: "api", box: 3, due: date(9), updatedAt: date(5)))
+        context.insert(CardRecord(termID: "api", box: 1, due: date(3), updatedAt: date(2)))
+        let old = ProfileRecord()
+        old.surveyDone = true; old.streak = 6; old.lastQuiz = date(5); old.quizCount = 9; old.updatedAt = date(5)
+        let new = ProfileRecord()
+        new.level = 1; new.surveyDone = true; new.updatedAt = date(6)
+        context.insert(old)
+        context.insert(new)
+        try context.save()
+
+        let store = open()
+        let merged = store.load()
+        #expect(merged.cards["api"]?.box == 3)
+        #expect(merged.level == .juniorVibecoder)
+        #expect(merged.streak == 6)
+        #expect(merged.quizCount == 9)
+
+        store.save(merged)
+        #expect(try context.fetchCount(FetchDescriptor<CardRecord>()) == 1)
+        #expect(try context.fetchCount(FetchDescriptor<ProfileRecord>()) == 1)
+        #expect(open().load() == merged)
+    }
+
+    @Test("Kaydedilen terimler: en yeni üstte, iki kez eklenmiyor, çıkarılabiliyor")
+    func saved() {
+        let store = open()
+        store.setSaved(true, id: "api", now: date(1))
+        store.setSaved(true, id: "git", now: date(2))
+        store.setSaved(true, id: "api", now: date(3))
+        #expect(open().savedIDs() == ["git", "api"])
+        store.setSaved(false, id: "git")
+        #expect(open().savedIDs() == ["api"])
+    }
+
+    @Test("Kelime atlamak ilerlemeyi etkilemiyor, silmek her şeyi siliyor")
+    func skipsAndErase() {
+        let store = open()
+        store.save(sample())
+        store.setSaved(true, id: "api")
         let before = store.currentWord()
         store.skipWord()
         #expect(store.currentWord() != before)
-        #expect(store.load().level == .developer)
-        store.reset()
+        #expect(store.load().level == .juniorDeveloper)
+        store.eraseAll()
         #expect(store.skips == 0)
-        #expect(store.load() == Learner())
+        #expect(open().load() == Learner())
+        #expect(open().savedIDs().isEmpty)
     }
 }

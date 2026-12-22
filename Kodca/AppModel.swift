@@ -11,10 +11,11 @@ final class AppModel {
     }
 
     let glossary = Glossary.shared
-    private let store = LearnerStore()
+    private let store = LearnerStore(.app)
 
     private(set) var learner: Learner
     private(set) var word: Term
+    private(set) var savedIDs: [String]
     private(set) var now = Date.now
     var openedTerm: Term?
     var cover: Cover?
@@ -22,7 +23,10 @@ final class AppModel {
     init() {
         learner = store.load()
         word = store.currentWord()
+        savedIDs = store.savedIDs()
     }
+
+    static var syncsWithICloud: Bool { LearnerStore.iCloudContainer != nil }
 
     var streak: Int { learner.currentStreak(now: now) }
     var hasQuizzedToday: Bool { learner.hasQuizzed(on: now) }
@@ -36,6 +40,37 @@ final class AppModel {
     func refresh() {
         now = .now
         word = store.currentWord(at: now)
+    }
+
+    /// Başka cihazdan iCloud ile değişiklik geldi. Test ortasında ekranı değiştirme.
+    func reloadFromDatabase() {
+        guard cover == nil else { return }
+        learner = store.load()
+        savedIDs = store.savedIDs()
+        refresh()
+    }
+
+    // MARK: - Kaydedilenler
+
+    var savedTerms: [Term] { savedIDs.compactMap(glossary.term) }
+
+    func isSaved(_ term: Term) -> Bool { savedIDs.contains(term.id) }
+
+    func toggleSaved(_ term: Term) {
+        store.setSaved(!isSaved(term), id: term.id)
+        savedIDs = store.savedIDs()
+    }
+
+    // MARK: -
+
+    /// Kullanıcının bütün kayıtlarını siler; uygulama ilk açılış haline döner.
+    func eraseEverything() {
+        store.eraseAll()
+        Reminder.cancel()
+        learner = store.load()
+        savedIDs = []
+        refresh()
+        reloadWidgets()
     }
 
     func skipWord() {
@@ -57,7 +92,7 @@ final class AppModel {
 
     func answer(_ question: QuizQuestion, with option: Term) {
         learner.record(question.term.id, correct: question.isCorrect(option))
-        save()
+        save(card: question.term.id)
     }
 
     /// Testi kapatır; unvan atlandıysa yenisini döner.
@@ -77,8 +112,8 @@ final class AppModel {
         openedTerm = term
     }
 
-    private func save() {
-        store.save(learner)
+    private func save(card: String? = nil) {
+        store.save(learner, cards: card.map { [$0] } ?? [])
         refresh()
     }
 

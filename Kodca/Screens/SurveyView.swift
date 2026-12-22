@@ -37,19 +37,20 @@ struct SurveyView: View {
         PinnedPage {
             VStack(alignment: .leading, spacing: 24) {
                 Text("Yapay zeka sana bunu yazdı:")
-                    .font(.title3)
+                    .font(.lead)
                     .foregroundStyle(Palette.faded)
                 Text("Backend hazır, commit atıp deploy edeyim mi?"
                     .marking("commit", with: Level.vibecoder.marker))
-                    .font(.system(.largeTitle, weight: .bold))
-                    .lineSpacing(4)
-                Text("Tamam demeden önce ne dediğini anla. Kodca, kod yazarken karşına çıkan terimleri seviyene göre, günde birkaç kelimeyle öğretir.")
-                    .font(.body)
+                    .font(.kodca(.heavy, 40, relativeTo: .largeTitle))
+                    .tracking(-0.6)
                     .lineSpacing(3)
+                Text("Tamam demeden önce ne dediğini anla. Kodca, kod yazarken karşına çıkan terimleri seviyene göre, günde birkaç kelimeyle öğretir.")
+                    .font(.copy)
+                    .lineSpacing(5)
             }
         } footer: {
-            Text("6 kısa soru. Bilmediğin yerde “Bilmiyorum” de, sorun değil.")
-                .font(.footnote)
+            Text("6 kısa soru. Bilmediğin yerde “Bilmiyorum” de, sorun değil. Üyelik yok, cevapların telefonunda kalır.")
+                .font(.note)
                 .foregroundStyle(Palette.faded)
             Button("Seviyemi bul") { step = .question(0) }
                 .buttonStyle(.ink)
@@ -70,7 +71,7 @@ struct SurveyView: View {
                 .accessibilityLabel(index == 0 && isRetake ? "Kapat" : "Geri")
                 Spacer()
                 Text("\(index + 1) / \(Survey.questions.count)")
-                    .font(.subheadline.monospacedDigit())
+                    .font(.label)
                     .foregroundStyle(Palette.faded)
                     .padding(.trailing, 12)
             }
@@ -79,7 +80,7 @@ struct SurveyView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(question.text)
-                        .font(.title2.bold())
+                        .font(.question)
                         .padding(.bottom, 16)
                         .accessibilityAddTraits(.isHeader)
                     ForEach(Array(question.options.enumerated()), id: \.offset) { pick, option in
@@ -103,12 +104,12 @@ struct SurveyView: View {
         PinnedPage {
             VStack(alignment: .leading, spacing: 20) {
                 Text("Unvanın")
-                    .font(.title3)
+                    .font(.lead)
                     .foregroundStyle(Palette.faded)
                 MarkedText(text: level.title, marker: level.marker, draws: true)
                     .accessibilityIdentifier("survey-result")
                 Text(level.summary)
-                    .font(.title3)
+                    .font(.lead)
                     .lineSpacing(4)
                 if let next = level.next {
                     Text("Sıradaki unvan \(next.title). Bu seviyenin \(model.needed(at: level)) terimini öğrenince senin.")
@@ -163,16 +164,18 @@ struct ChoiceRow: View {
         Button(action: action) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text(text)
+                    .font(.kodca(.medium, 17))
+                    .lineSpacing(3)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if mark == .right { Image(systemName: "checkmark").fontWeight(.bold) }
                 if mark == .wrong { Image(systemName: "xmark").fontWeight(.bold) }
             }
             .foregroundStyle(tint)
-            .padding(16)
-            .background(Palette.surface, in: .rect(cornerRadius: 12))
+            .padding(18)
+            .background(Palette.surface, in: .rect(cornerRadius: 16))
             .overlay {
-                RoundedRectangle(cornerRadius: 12)
+                RoundedRectangle(cornerRadius: 16)
                     .strokeBorder(tint, lineWidth: mark == .none ? 0 : 2)
             }
             .contentShape(.rect)

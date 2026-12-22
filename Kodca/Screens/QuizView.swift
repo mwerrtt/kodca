@@ -42,12 +42,12 @@ struct QuizView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(question.instruction).foregroundStyle(Palette.faded)
+                    Text(question.instruction).font(.label).foregroundStyle(Palette.faded)
                     Group {
                         if question.kind == .meaning {
                             MarkedText(text: question.body, marker: question.term.level.marker)
                         } else {
-                            Text(question.body).font(.title2.bold())
+                            Text(question.body).font(.question).lineSpacing(3)
                         }
                     }
                     .padding(.bottom, 16)
@@ -85,10 +85,10 @@ struct QuizView: View {
         VStack(alignment: .leading, spacing: 8) {
             // Anlam sorusunda terim zaten ekranda; diğerlerinde doğru terimi yaz.
             Text(isRight ? "Doğru" : question.kind == .meaning ? "Yanlış" : "Doğrusu: \(question.term.name)")
-                .font(.headline)
+                .font(.lead)
                 .foregroundStyle(isRight ? Palette.right : Palette.wrong)
-            if question.kind == .sentence { Text(question.term.short).fontWeight(.medium) }
-            Text(question.term.detail).font(.subheadline).lineSpacing(3)
+            if question.kind == .sentence { Text(question.term.short).font(.strong) }
+            Text(question.term.detail).font(.small).lineSpacing(4)
             Button(index + 1 < questions.count ? "Sıradaki soru" : "Sonucu gör", action: advance)
                 .buttonStyle(.ink)
                 .padding(.top, 8)
@@ -121,13 +121,13 @@ struct QuizView: View {
         PinnedPage {
             VStack(alignment: .leading, spacing: 20) {
                 if let promotedTo {
-                    Text("Yeni unvanın").font(.title3).foregroundStyle(Palette.faded)
+                    Text("Yeni unvanın").font(.lead).foregroundStyle(Palette.faded)
                     MarkedText(text: promotedTo.title, marker: promotedTo.marker, draws: true)
-                    Text(promotedTo.summary).font(.title3).lineSpacing(4)
+                    Text(promotedTo.summary).font(.lead).lineSpacing(4)
                     Divider()
                 }
                 Text("\(questions.count) sorudan \(questions.count - missed.count) doğru")
-                    .font(promotedTo == nil ? .largeTitle.bold() : .headline)
+                    .font(promotedTo == nil ? .pageTitle : .lead)
                     .accessibilityIdentifier("quiz-score")
                 Text(missed.isEmpty
                     ? "Hepsini bildin. Kelimeler unutmaya başlayacağın zaman yeniden sorulacak."
@@ -135,11 +135,8 @@ struct QuizView: View {
                     .foregroundStyle(Palette.faded)
                 ForEach(missed) { term in
                     VStack(alignment: .leading, spacing: 6) {
-                        MarkedText(
-                            text: term.name, marker: term.level.marker,
-                            font: .system(.body, design: .monospaced, weight: .bold)
-                        )
-                        Text(term.short)
+                        Text(term.name).font(.entry)
+                        Text(term.short).font(.small).foregroundStyle(Palette.faded)
                     }
                     .padding(.top, 4)
                 }

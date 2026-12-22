@@ -14,15 +14,15 @@ public struct Card: Codable, Equatable, Sendable {
 
 /// Kullanıcının bütün ilerlemesi. Uygulama ve widget aynı kaydı okur.
 public struct Learner: Codable, Equatable, Sendable {
-    /// Unvan atlamak için seviyedeki terimlerin ne kadarı öğrenilmiş olmalı.
-    static let promotionRatio = 0.8
+    /// Unvan atlamak için seviyede öğrenilmesi gereken terim sayısı.
+    public static let promotionGoal = 40
 
     public var level: Level = .vibecoder
     public var surveyDone = false
-    public private(set) var cards: [String: Card] = [:]
-    public private(set) var streak = 0
-    public private(set) var lastQuiz: Date?
-    public private(set) var quizCount = 0
+    public internal(set) var cards: [String: Card] = [:]
+    public internal(set) var streak = 0
+    public internal(set) var lastQuiz: Date?
+    public internal(set) var quizCount = 0
 
     public init(level: Level = .vibecoder, surveyDone: Bool = false) {
         self.level = level
@@ -75,8 +75,10 @@ public struct Learner: Codable, Equatable, Sendable {
         glossary.terms(at: level).count { isLearned($0.id) }
     }
 
+    public var learnedTotal: Int { cards.values.count { $0.isLearned } }
+
     public func neededCount(at level: Level, in glossary: Glossary) -> Int {
-        Int((Double(glossary.terms(at: level).count) * Self.promotionRatio).rounded(.up))
+        min(Self.promotionGoal, glossary.terms(at: level).count)
     }
 
     /// Yeterince terim öğrenildiyse bir üst unvana geçirir ve yeni unvanı döner.

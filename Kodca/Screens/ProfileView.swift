@@ -7,33 +7,38 @@ struct ProfileView: View {
     @AppStorage("reminderOn") private var reminderOn = false
     @AppStorage("reminderMinutes") private var reminderMinutes = 20 * 60
     @State private var isPermissionDenied = false
+    @State private var isConfirmingErase = false
 
     var body: some View {
         NavigationStack {
             List {
                 Group {
-                    Section("Unvanlar") {
-                        ForEach(Level.allCases) { levelRow($0) }
-                    }
+                    Section { levels } footer: { note(totals) }
+                    reminderSection
                     Section {
-                        Toggle("Günlük test hatırlatması", isOn: reminder).tint(.green)
-                        if reminderOn {
-                            DatePicker("Saat", selection: reminderTime, displayedComponents: .hourAndMinute)
-                        }
-                    } footer: {
-                        Text("Bildirim telefonunda kurulur. Kodca hiçbir bilgini internete göndermez.")
-                    }
-                    Section("Widget nasıl eklenir?") {
-                        Text("Ana ekranda Kodca ikonuna basılı tut ve istediğin boyutu seç. Kilit ekranı için kilit ekranına basılı tut, Özelleştir'e dokun ve Kodca'yı ekle.")
-                    }
-                    Section {
+                        NavigationLink("Widget nasıl eklenir?") { WidgetGuide() }
                         Button("Anketi yeniden çöz") { model.cover = .survey }
                             .accessibilityIdentifier("retake-survey")
-                        Link("GitHub'da aç, terim öner", destination: URL(string: "https://github.com/mwerrtt/kodca")!)
                     } footer: {
-                        Text("Anket yalnızca unvanını değiştirir, öğrendiğin kelimeler silinmez.")
+                        note("Anket yalnızca unvanını değiştirir, öğrendiğin kelimeler silinmez.")
+                    }
+                    Section {
+                        NavigationLink("Gizlilik ve KVKK") { PrivacyView() }
+                            .accessibilityIdentifier("privacy")
+                        Link("Hata bildir, terim öner", destination: Links.support)
+                        NavigationLink("Kodca hakkında") { AboutView() }
+                    }
+                    Section {
+                        Button("Bütün verilerimi sil", role: .destructive) { isConfirmingErase = true }
+                            .foregroundStyle(Palette.wrong)
+                            .accessibilityIdentifier("erase")
+                    } footer: {
+                        note(AppModel.syncsWithICloud
+                            ? "İlerlemen telefonunda ve kendi iCloud hesabında durur. Silince ikisinden de kalkar."
+                            : "İlerlemen yalnızca bu telefonda durur.")
                     }
                 }
+                .font(.copy)
                 .listRowBackground(Palette.surface)
             }
             .scrollContentBackground(.hidden)
@@ -45,34 +50,61 @@ struct ProfileView: View {
             } message: {
                 Text("Hatırlatma için Ayarlar'da Kodca bildirimlerine izin ver, sonra yeniden aç.")
             }
+            .alert("Bütün verilerin silinsin mi?", isPresented: $isConfirmingErase) {
+                Button("Sil", role: .destructive) {
+                    reminderOn = false
+                    reminderMinutes = 20 * 60
+                    model.eraseEverything()
+                }
+                Button("Vazgeç", role: .cancel) {}
+            } message: {
+                Text("Unvanın, öğrendiğin ve kaydettiğin terimler silinir. Bu işlem geri alınamaz.")
+            }
         }
     }
 
-    private let titleFont = Font.system(.callout, design: .monospaced, weight: .bold)
+    private func note(_ text: String) -> some View { Text(text).font(.note) }
 
-    private func levelRow(_ level: Level) -> some View {
-        let isCurrent = level == model.learner.level
-        return VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                // Fosforlu iz yalnızca kazanılmış unvanlarda.
-                if level <= model.learner.level {
-                    MarkedText(text: level.title, marker: level.marker, font: titleFont)
-                } else {
-                    Text(level.title).font(titleFont).foregroundStyle(Palette.faded).padding(.vertical, 4)
-                }
-                Spacer()
-                Text("\(model.learned(at: level)) / \(model.glossary.terms(at: level).count)")
-                    .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(Palette.faded)
-                    .accessibilityLabel("\(model.learned(at: level)) terim öğrenildi")
+    // MARK: - Unvanlar
+
+    private var levels: some View {
+        ForEach(Level.allCases) { level in
+            VStack(alignment: .leading, spacing: 6) {
+                LevelProgress(
+                    level: level, marker: level.marker,
+                    learned: model.learned(at: level), needed: model.needed(at: level),
+                    font: .kodca(.heavy, 20, relativeTo: .title3)
+                )
+                Text(status(of: level)).font(.small).foregroundStyle(Palette.faded)
             }
-            if isCurrent { Text("Şu anki unvanın").font(.footnote).foregroundStyle(Palette.faded) }
+            .padding(.vertical, 4)
+            .accessibilityElement(children: .combine)
         }
-        .padding(.vertical, 2)
-        .accessibilityElement(children: .combine)
+    }
+
+    private func status(of level: Level) -> String {
+        let count = "\(model.glossary.terms(at: level).count) terimden \(model.learned(at: level)) tanesi öğrenildi"
+        return level == model.learner.level ? "Şu anki unvanın. \(count)" : count
+    }
+
+    private var totals: String {
+        let learner = model.learner
+        guard learner.quizCount > 0 else { return "Bir unvanı tamamen boyamak için o seviyeden \(Learner.promotionGoal) terim öğren." }
+        return "Bir unvanı boyamak için \(Learner.promotionGoal) terim yeter. Toplam \(learner.quizCount) test çözdün, \(learner.learnedTotal) terim öğrendin."
     }
 
     // MARK: - Hatırlatma
+
+    private var reminderSection: some View {
+        Section {
+            Toggle("Günlük test hatırlatması", isOn: reminder).tint(.green)
+            if reminderOn {
+                DatePicker("Saat", selection: reminderTime, displayedComponents: .hourAndMinute)
+            }
+        } footer: {
+            note("Günde bir kez, yalnızca test için. Reklam ya da kampanya bildirimi gönderilmez.")
+        }
+    }
 
     private var reminder: Binding<Bool> {
         Binding(get: { reminderOn }, set: { isOn in

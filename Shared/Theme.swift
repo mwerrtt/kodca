@@ -3,8 +3,9 @@ import SwiftUI
 
 /// Renkler fosforlu kalem takımından gelir: her unvanın kendi kalemi var.
 enum Palette {
-    static let paper = adaptive(light: 0xF3F5FA, dark: 0x14172B)
-    static let surface = adaptive(light: 0xFFFFFF, dark: 0x20244A)
+    static let paper = adaptive(light: 0xF3F5FA, dark: 0x12152A)
+    static let surface = adaptive(light: 0xFFFFFF, dark: 0x1D2142)
+    static let line = adaptive(light: 0xDDE1EE, dark: 0x31365F)
     static let ink = adaptive(light: 0x1A1F4B, dark: 0xECEEFA)
     static let faded = adaptive(light: 0x5B6080, dark: 0xA9AECF)
     static let right = adaptive(light: 0x14744D, dark: 0x6FE0AE)
@@ -37,4 +38,31 @@ extension Level {
         case .developer: Color(uiColor: UIColor(hex: 0x93CFFF))
         }
     }
+}
+
+/// Uygulamanın tek yazı ailesi: Schibsted Grotesk. Büyük I, küçük l ve ı birbirine karışmıyor;
+/// terim öğretirken bu önemli. Bütün boyutlar kullanıcının yazı boyutu ayarına uyar.
+enum Typeface: String {
+    case regular = "SchibstedGrotesk-Regular"
+    case medium = "SchibstedGrotesk-Medium"
+    case semibold = "SchibstedGrotesk-SemiBold"
+    case heavy = "SchibstedGrotesk-ExtraBold"
+}
+
+extension Font {
+    static func kodca(_ face: Typeface, _ size: CGFloat, relativeTo style: TextStyle = .body) -> Font {
+        .custom(face.rawValue, size: size, relativeTo: style)
+    }
+
+    /// Terimin kendisi.
+    static let headword = kodca(.heavy, 42, relativeTo: .largeTitle)
+    static let pageTitle = kodca(.heavy, 32, relativeTo: .largeTitle)
+    static let question = kodca(.heavy, 25, relativeTo: .title2)
+    static let lead = kodca(.semibold, 20, relativeTo: .title3)
+    static let entry = kodca(.heavy, 18, relativeTo: .headline)
+    static let strong = kodca(.semibold, 17)
+    static let copy = kodca(.regular, 17)
+    static let label = kodca(.medium, 15, relativeTo: .subheadline)
+    static let small = kodca(.regular, 15, relativeTo: .subheadline)
+    static let note = kodca(.regular, 13, relativeTo: .footnote)
 }

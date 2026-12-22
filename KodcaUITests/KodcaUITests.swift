@@ -27,9 +27,10 @@ final class KodcaUITests: XCTestCase {
         solveSurvey(picks: [0, 0, 3, 3, 3, 3])
         XCTAssertEqual(app.staticTexts["survey-result"].label, "Vibecoder")
         app.buttons["Kelimelere başla"].tap()
-        XCTAssert(app.navigationBars["Vibecoder"].waitForExistence(timeout: 3))
+        XCTAssert(app.navigationBars["Bugün"].waitForExistence(timeout: 3))
+        XCTAssert(currentLevel.label.contains("Vibecoder unvanındasın"))
 
-        app.buttons["start-quiz"].tap()
+        reveal(app.buttons["start-quiz"]).tap()
         for _ in 0..<8 {
             let option = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'quiz-option-'")).firstMatch
             XCTAssert(option.waitForExistence(timeout: 3))
@@ -54,19 +55,19 @@ final class KodcaUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["survey-result"].label, "Developer")
         app.buttons["Kelimelere başla"].tap()
 
+        let today = app.buttons["today-word"]
+        XCTAssert(today.waitForExistence(timeout: 3))
+        let first = today.label
+        reveal(app.buttons["next-word"]).tap()
+        XCTAssertNotEqual(today.label, first)
+
         let word = app.staticTexts["term-name"]
-        XCTAssert(word.waitForExistence(timeout: 3))
-        let first = word.label
-        let next = app.buttons["next-word"]
-        while !next.isHittable { app.swipeUp() }
-        next.tap()
-        XCTAssertNotEqual(word.label, first)
 
         app.tabBars.buttons["Sözlük"].tap()
         let search = app.searchFields.firstMatch
         XCTAssert(search.waitForExistence(timeout: 3))
         search.tap()
-        search.typeText("diploy")
+        search.typeText("diploy nedir")
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Deploy,'")).firstMatch
         XCTAssert(row.waitForExistence(timeout: 3))
         row.tap()
@@ -75,13 +76,54 @@ final class KodcaUITests: XCTestCase {
 
         // Anket yeniden çözülünce unvan değişiyor.
         app.tabBars.buttons["Profil"].tap()
-        let retake = app.buttons["retake-survey"]
         XCTAssert(app.navigationBars["Profil"].waitForExistence(timeout: 3))
-        while !retake.isHittable { app.swipeUp() }
-        retake.tap()
+        reveal(app.buttons["retake-survey"]).tap()
         answer(picks: [0, 0, 3, 3, 3, 3])
         app.buttons["Bu unvanla devam et"].tap()
         app.tabBars.buttons["Bugün"].tap()
-        XCTAssert(app.navigationBars["Vibecoder"].waitForExistence(timeout: 3))
+        XCTAssert(app.navigationBars["Bugün"].waitForExistence(timeout: 3))
+        XCTAssert(currentLevel.label.contains("Şu an Vibecoder"))
+    }
+
+    func testSaveTermThenEraseEverything() {
+        solveSurvey(picks: [0, 0, 3, 3, 3, 3])
+        app.buttons["Kelimelere başla"].tap()
+
+        // Kaydedilen terim, Sözlük'te Kaydettiklerim altında duruyor.
+        app.tabBars.buttons["Sözlük"].tap()
+        let search = app.searchFields.firstMatch
+        XCTAssert(search.waitForExistence(timeout: 3))
+        search.tap()
+        search.typeText("nodejs ne demek")
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Node.js,'")).firstMatch
+        XCTAssert(row.waitForExistence(timeout: 3))
+        row.tap()
+        let save = app.buttons["save-term"]
+        XCTAssert(save.waitForExistence(timeout: 3))
+        save.tap()
+
+        app.terminate()
+        app.launchArguments = []
+        app.launch()
+        app.tabBars.buttons["Sözlük"].tap()
+        app.buttons["Kaydettiklerim"].tap()
+        XCTAssert(row.waitForExistence(timeout: 3))
+
+        // Gizlilik metni uygulamanın içinden okunuyor, veriler tek yerden siliniyor.
+        app.tabBars.buttons["Profil"].tap()
+        reveal(app.buttons["privacy"]).tap()
+        XCTAssert(app.staticTexts["KVKK hakların"].waitForExistence(timeout: 3))
+        app.navigationBars.buttons["Profil"].tap()
+        reveal(app.buttons["erase"]).tap()
+        app.alerts.buttons["Sil"].tap()
+        XCTAssert(app.buttons["Seviyemi bul"].waitForExistence(timeout: 3))
+    }
+
+    private var currentLevel: XCUIElement { app.staticTexts["current-level"] }
+
+    /// Küçük ekranlarda düğme aşağıda kalabilir.
+    private func reveal(_ element: XCUIElement) -> XCUIElement {
+        for _ in 0..<6 where !(element.exists && element.isHittable) { app.swipeUp() }
+        return element
     }
 }

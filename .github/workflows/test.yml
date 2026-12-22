@@ -9,17 +9,14 @@ permissions:
   contents: read
 
 jobs:
-  terimler-ve-mantik:
+  test:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
-      - run: swift test --package-path KodcaKit
-
-  uygulama-derlemesi:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: >
+      - uses: actions/checkout@v7
+      - name: Terimler, mantık ve veritabanı
+        run: swift test --package-path KodcaKit
+      - name: Uygulama derlemesi
+        run: >
           xcodebuild build -project Kodca.xcodeproj -scheme Kodca
           -destination 'generic/platform=iOS Simulator'
           CODE_SIGNING_ALLOWED=NO

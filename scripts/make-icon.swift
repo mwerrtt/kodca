@@ -24,11 +24,15 @@ stroke.close()
 marker.setFill()
 stroke.fill()
 
+// Uygulamanın kendi yazı tipi.
+let fontFile = URL(fileURLWithPath: "Shared/Fonts/SchibstedGrotesk-ExtraBold.ttf")
+CTFontManagerRegisterFontsForURL(fontFile as CFURL, .process, nil)
+
 let letter = NSAttributedString(string: "K", attributes: [
-    .font: NSFont.monospacedSystemFont(ofSize: 520, weight: .heavy), .foregroundColor: ink,
+    .font: NSFont(name: "SchibstedGrotesk-ExtraBold", size: 500)!, .foregroundColor: ink,
 ])
 let box = letter.size()
-letter.draw(at: NSPoint(x: (1024 - box.width) / 2 + 4, y: (1024 - box.height) / 2 + 12))
+letter.draw(at: NSPoint(x: (1024 - box.width) / 2 + 4, y: (1024 - box.height) / 2 + 2))
 
 let output = "Kodca/Assets.xcassets/AppIcon.appiconset/icon.png"
 let bitmap = NSBitmapImageRep(cgImage: context.makeImage()!)

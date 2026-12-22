@@ -2,38 +2,54 @@ import KodcaKit
 import SwiftUI
 
 struct GlossaryView: View {
+    private enum Topic: Hashable {
+        case all, saved
+        case category(KodcaKit.Category)
+
+        var title: String {
+            switch self {
+            case .all: "Hepsi"
+            case .saved: "Kaydettiklerim"
+            case .category(let category): category.title
+            }
+        }
+    }
+
+    private struct Letter: Identifiable {
+        let id: String
+        let terms: [Term]
+    }
+
     @Environment(AppModel.self) private var model
     @State private var query = ""
+    @State private var topic = Topic.all
     @State private var level: Level?
 
+    private var results: [Term] {
+        switch topic {
+        case .all: return model.glossary.search(query, level: level)
+        case .category(let category): return model.glossary.search(query, level: level, category: category)
+        case .saved:
+            let found = model.glossary.search(query, level: level)
+            return query.isEmpty ? model.savedTerms.filter(found.contains) : found.filter(model.isSaved)
+        }
+    }
+
     var body: some View {
-        let results = model.glossary.search(query, level: level)
+        let results = results
         NavigationStack {
-            List(results) { term in
-                NavigationLink(value: term) { row(term) }
-                    .listRowBackground(Palette.surface)
+            VStack(spacing: 0) {
+                topics
+                list(results)
+                    .overlay { if results.isEmpty { empty } }
             }
-            .scrollContentBackground(.hidden)
             .background(Palette.paper)
-            .overlay {
-                if results.isEmpty {
-                    ContentUnavailableView {
-                        Text("“\(query)” sözlükte yok")
-                    } description: {
-                        Text(level == nil
-                            ? "Daha kısa yazmayı dene ya da terimin okunuşuyla ara."
-                            : "Yalnızca \(level!.title) terimlerinde aradın. Bütün seviyelere bakabilirsin.")
-                    } actions: {
-                        if level != nil { Button("Bütün seviyelerde ara") { level = nil } }
-                    }
-                }
-            }
             .navigationTitle("Sözlük")
             .navigationDestination(for: Term.self) { TermPage(term: $0) }
             .searchable(
                 text: $query,
                 placement: .navigationBarDrawer(displayMode: .always),
-                prompt: "Terim ara: deploy, API, token"
+                prompt: "\(model.glossary.terms.count) terimde ara: Node.js, CRUD"
             )
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
@@ -54,25 +70,106 @@ struct GlossaryView: View {
         }
     }
 
-    private func row(_ term: Term) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                MarkedText(
-                    text: term.name, marker: term.level.marker,
-                    font: .system(.callout, design: .monospaced, weight: .bold)
-                )
-                Spacer()
-                if model.learner.isLearned(term.id) {
-                    Image(systemName: "checkmark")
-                        .fontWeight(.bold)
-                        .foregroundStyle(Palette.right)
-                        .accessibilityLabel("Öğrenildi")
+    private var topics: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    ForEach([Topic.all, .saved] + KodcaKit.Category.allCases.map(Topic.category), id: \.self) { item in
+                        Button(item.title) {
+                            topic = item
+                            withAnimation { proxy.scrollTo(item, anchor: .center) }
+                        }
+                        .font(.label)
+                        .foregroundStyle(topic == item ? Palette.paper : Palette.ink)
+                        .padding(.horizontal, 15)
+                        .frame(minHeight: 40)
+                        .background(topic == item ? Palette.ink : Palette.surface, in: .capsule)
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(topic == item ? .isSelected : [])
+                        .id(item)
+                    }
                 }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 8)
             }
-            Text(term.short)
-                .font(.subheadline)
-                .foregroundStyle(Palette.ink)
+            .scrollIndicators(.hidden)
         }
-        .padding(.vertical, 4)
+    }
+
+    private func list(_ results: [Term]) -> some View {
+        List {
+            // Aramada sıra yakınlığa göredir, harf başlığı yanıltır.
+            if query.isEmpty, topic != .saved {
+                ForEach(letters(results)) { letter in
+                    Section {
+                        rows(letter.terms)
+                    } header: {
+                        Text(letter.id).font(.label).foregroundStyle(Palette.faded)
+                    }
+                }
+            } else {
+                rows(results)
+            }
+        }
+        .listStyle(.plain)
+        .listSectionSpacing(.compact)
+        .scrollContentBackground(.hidden)
+        .scrollDismissesKeyboard(.immediately)
+        // Süzgeç değişince liste en baştan başlasın.
+        .id("\(topic)-\(level?.rawValue ?? -1)")
+    }
+
+    private func rows(_ terms: [Term]) -> some View {
+        ForEach(terms) { term in
+            NavigationLink(value: term) { TermRow(term: term).padding(.vertical, 6) }
+                .listRowBackground(Color.clear)
+                .listRowSeparatorTint(Palette.line)
+                .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 4, trailing: 20))
+        }
+    }
+
+    private func letters(_ terms: [Term]) -> [Letter] {
+        Dictionary(grouping: terms) { term in
+            let first = term.name.sortKey.prefix(1).uppercased(with: Locale(identifier: "en_US"))
+            return first.first?.isNumber == true ? "0-9" : first
+        }
+            .map { Letter(id: $0.key, terms: $0.value) }
+            .sorted { $0.id < $1.id }
+    }
+
+    // MARK: - Sonuç yok
+
+    private var empty: some View {
+        ContentUnavailableView {
+            Text(emptyTitle).font(.lead)
+        } description: {
+            Text(emptyHint).font(.small)
+        } actions: {
+            if isFiltered, !query.isEmpty {
+                Button("Bütün sözlükte ara") { topic = .all; level = nil }.font(.strong)
+            } else if topic != .saved, let suggestion {
+                Link("Bu terimi öner", destination: suggestion).font(.strong)
+            }
+        }
+    }
+
+    private var isFiltered: Bool { topic != .all || level != nil }
+
+    private var emptyTitle: String {
+        topic == .saved && query.isEmpty ? "Henüz terim kaydetmedin" : "“\(query)” bulunamadı"
+    }
+
+    private var emptyHint: String {
+        if topic == .saved, query.isEmpty { return "Bir terimi açıp yer imine dokun, burada dursun." }
+        return isFiltered
+            ? "Yalnızca seçtiğin konu ve seviyede arandı."
+            : "Daha kısa yazmayı ya da Türkçe karşılığını dene. Gerçekten yoksa ekleyelim."
+    }
+
+    /// GitHub'da başlığı hazır bir kayıt açar; göndermek kullanıcıya kalır.
+    private var suggestion: URL? {
+        var link = URLComponents(string: "https://github.com/mwerrtt/kodca/issues/new")
+        link?.queryItems = [URLQueryItem(name: "title", value: "Terim önerisi: \(query)")]
+        return link?.url
     }
 }

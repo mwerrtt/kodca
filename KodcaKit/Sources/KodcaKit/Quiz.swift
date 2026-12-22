@@ -28,7 +28,7 @@ public struct QuizQuestion: Identifiable, Sendable {
         switch kind {
         case .meaning: term.name
         case .term: term.short
-        case .sentence: term.ai.replacingOccurrences(of: term.name, with: Self.blank, options: .caseInsensitive)
+        case .sentence: term.ai.replacingTerm(term.name, with: Self.blank)
         }
     }
 
@@ -51,8 +51,10 @@ public enum QuizBuilder {
         let reachable = glossary.terms.filter { $0.level <= learner.level }
         let seen = reachable.compactMap { term in learner.cards[term.id].map { (term, $0) } }
         let due = seen.filter { $0.1.due <= now }.map(\.0).shuffled(using: &rng)
+        // Yeni terimler temelden başlar: dosyadaki sırayla, ama her testte aynı sekizli gelmesin.
         let fresh = glossary.terms(at: learner.level)
             .filter { learner.cards[$0.id] == nil }
+            .prefix(count * 2)
             .shuffled(using: &rng)
         let later = seen.filter { $0.1.due > now }.sorted { $0.1.due < $1.1.due }.map(\.0)
 

@@ -1,4 +1,8 @@
 // Kendi telefonunda çalıştırmak için bu satırı sana ait bir kimlikle değiştir.
-// Widget kimliği ve App Group bundan otomatik türetilir.
+// Widget kimliği, App Group ve iCloud deposu bundan otomatik türetilir.
 KODCA_BUNDLE_ID = com.mwerrtt.kodca
 KODCA_APP_GROUP = group.$(KODCA_BUNDLE_ID)
+
+// iCloud eşitlemesi ücretli Apple Developer üyeliği ister.
+// Üyelik açılınca bu satırı "App-iCloud" yap, başka değişiklik gerekmez.
+KODCA_APP_VARIANT = App
