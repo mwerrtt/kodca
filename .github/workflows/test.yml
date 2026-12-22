@@ -1,0 +1,25 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  terimler-ve-mantik:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test --package-path KodcaKit
+
+  uygulama-derlemesi:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: >
+          xcodebuild build -project Kodca.xcodeproj -scheme Kodca
+          -destination 'generic/platform=iOS Simulator'
+          CODE_SIGNING_ALLOWED=NO

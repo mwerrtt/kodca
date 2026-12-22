@@ -1,0 +1,490 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+		C0DCA0000000000000000001 /* KodcaKit in Frameworks */ = {isa = PBXBuildFile; productRef = C0DCA0000000000000000002 /* KodcaKit */; };
+		C0DCA0000000000000000003 /* KodcaKit in Frameworks */ = {isa = PBXBuildFile; productRef = C0DCA0000000000000000004 /* KodcaKit */; };
+		C0DCA0000000000000000005 /* KodcaWidgetExtension.appex */ = {isa = PBXBuildFile; fileRef = C0DCA0000000000000000006; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		C0DCA0000000000000000007 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C0DCA0000000000000000008 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C0DCA0000000000000000009;
+			remoteInfo = KodcaWidgetExtension;
+		};
+		C0DCA000000000000000000A = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C0DCA0000000000000000008 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C0DCA000000000000000000C;
+			remoteInfo = Kodca;
+		};
+		C0DCA000000000000000000D /* CopyFiles */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				C0DCA0000000000000000005,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0DCA000000000000000000F /* Kodca.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Kodca.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C0DCA0000000000000000006 /* KodcaWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = KodcaWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		C0DCA0000000000000000011 /* KodcaUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KodcaUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C0DCA0000000000000000012 /* Kodca.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Kodca.xcconfig; sourceTree = "<group>"; };
+		C0DCA0000000000000000013 /* App-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "App-Info.plist"; sourceTree = "<group>"; };
+		C0DCA0000000000000000014 /* Widget-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Widget-Info.plist"; sourceTree = "<group>"; };
+		C0DCA0000000000000000015 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "App.entitlements"; sourceTree = "<group>"; };
+		C0DCA0000000000000000016 /* Widget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "Widget.entitlements"; sourceTree = "<group>"; };
+		C0DCA0000000000000000017 /* Kodca */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Kodca;
+			sourceTree = "<group>";
+		};
+		C0DCA0000000000000000018 /* KodcaWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = KodcaWidget;
+			sourceTree = "<group>";
+		};
+		C0DCA0000000000000000019 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		C0DCA000000000000000001A /* KodcaUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = KodcaUITests;
+			sourceTree = "<group>";
+		};
+		C0DCA000000000000000001B = {
+			isa = PBXGroup;
+			children = (
+				C0DCA0000000000000000017,
+				C0DCA0000000000000000018,
+				C0DCA0000000000000000019,
+				C0DCA000000000000000001A,
+				C0DCA0000000000000000020,
+				C0DCA0000000000000000021,
+			);
+			sourceTree = "<group>";
+		};
+		C0DCA0000000000000000020 = {
+			isa = PBXGroup;
+			children = (
+				C0DCA0000000000000000012,
+				C0DCA0000000000000000013,
+				C0DCA0000000000000000014,
+				C0DCA0000000000000000015,
+				C0DCA0000000000000000016,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+		C0DCA0000000000000000021 = {
+			isa = PBXGroup;
+			children = (
+				C0DCA000000000000000000F,
+				C0DCA0000000000000000006,
+				C0DCA0000000000000000011,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		C0DCA000000000000000000C /* Kodca */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C0DCA000000000000000002D;
+			buildPhases = (
+				C0DCA000000000000000002E /* Sources */,
+				C0DCA000000000000000002F /* Frameworks */,
+				C0DCA0000000000000000030 /* Resources */,
+				C0DCA000000000000000000D /* CopyFiles */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C0DCA0000000000000000032,
+			);
+			fileSystemSynchronizedGroups = (
+				C0DCA0000000000000000017 /* Kodca */,
+				C0DCA0000000000000000019 /* Shared */,
+			);
+			name = Kodca;
+			packageProductDependencies = (
+				C0DCA0000000000000000002 /* KodcaKit */,
+			);
+			productName = Kodca;
+			productReference = C0DCA000000000000000000F /* Kodca.app */;
+			productType = "com.apple.product-type.application";
+		};
+		C0DCA0000000000000000009 /* KodcaWidgetExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C0DCA0000000000000000038;
+			buildPhases = (
+				C0DCA0000000000000000039 /* Sources */,
+				C0DCA000000000000000003A /* Frameworks */,
+				C0DCA000000000000000003B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				C0DCA0000000000000000018 /* KodcaWidget */,
+				C0DCA0000000000000000019 /* Shared */,
+			);
+			name = KodcaWidgetExtension;
+			packageProductDependencies = (
+				C0DCA0000000000000000004 /* KodcaKit */,
+			);
+			productName = KodcaWidgetExtension;
+			productReference = C0DCA0000000000000000006 /* KodcaWidgetExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		C0DCA0000000000000000040 /* KodcaUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C0DCA0000000000000000041;
+			buildPhases = (
+				C0DCA0000000000000000042 /* Sources */,
+				C0DCA0000000000000000043 /* Frameworks */,
+				C0DCA0000000000000000044 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C0DCA0000000000000000045,
+			);
+			fileSystemSynchronizedGroups = (
+				C0DCA000000000000000001A /* KodcaUITests */,
+			);
+			name = KodcaUITests;
+			packageProductDependencies = (
+			);
+			productName = KodcaUITests;
+			productReference = C0DCA0000000000000000011 /* KodcaUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		C0DCA0000000000000000008 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2700;
+				LastUpgradeCheck = 2700;
+				TargetAttributes = {
+					C0DCA0000000000000000040 = {
+						TestTargetID = C0DCA000000000000000000C;
+					};
+				};
+			};
+			buildConfigurationList = C0DCA000000000000000004B;
+			developmentRegion = tr;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				tr,
+				Base,
+			);
+			mainGroup = C0DCA000000000000000001B;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				C0DCA000000000000000004D /* XCLocalSwiftPackageReference "KodcaKit" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = C0DCA0000000000000000021;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				C0DCA000000000000000000C /* Kodca */,
+				C0DCA0000000000000000009 /* KodcaWidgetExtension */,
+				C0DCA0000000000000000040 /* KodcaUITests */,
+			);
+		};
+		C0DCA000000000000000002E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0DCA000000000000000002F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C0DCA0000000000000000001,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0DCA0000000000000000030 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0DCA0000000000000000039 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0DCA000000000000000003A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C0DCA0000000000000000003,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0DCA000000000000000003B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0DCA0000000000000000042 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0DCA0000000000000000043 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0DCA0000000000000000044 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0DCA0000000000000000032 = {
+			isa = PBXTargetDependency;
+			target = C0DCA0000000000000000009 /* KodcaWidgetExtension */;
+			targetProxy = C0DCA0000000000000000007;
+		};
+		C0DCA0000000000000000045 = {
+			isa = PBXTargetDependency;
+			target = C0DCA000000000000000000C /* Kodca */;
+			targetProxy = C0DCA000000000000000000A;
+		};
+		C0DCA0000000000000000063 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = C0DCA0000000000000000012 /* Kodca.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		C0DCA0000000000000000065 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = C0DCA0000000000000000012 /* Kodca.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		C0DCA0000000000000000067 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/App.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/App-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Kodca;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(KODCA_BUNDLE_ID)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+			};
+			name = Debug;
+		};
+		C0DCA0000000000000000068 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/App.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/App-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Kodca;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(KODCA_BUNDLE_ID)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+			};
+			name = Release;
+		};
+		C0DCA0000000000000000069 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/Widget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Widget-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Kodca;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(KODCA_BUNDLE_ID).widget";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+			};
+			name = Debug;
+		};
+		C0DCA000000000000000006A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/Widget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Widget-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Kodca;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(KODCA_BUNDLE_ID).widget";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+			};
+			name = Release;
+		};
+		C0DCA000000000000000006B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(KODCA_BUNDLE_ID).uitests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TEST_TARGET_NAME = Kodca;
+			};
+			name = Debug;
+		};
+		C0DCA000000000000000006C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(KODCA_BUNDLE_ID).uitests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TEST_TARGET_NAME = Kodca;
+			};
+			name = Release;
+		};
+		C0DCA000000000000000004B /* Project */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C0DCA0000000000000000063 /* Debug */,
+				C0DCA0000000000000000065 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C0DCA000000000000000002D /* Kodca */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C0DCA0000000000000000067 /* Debug */,
+				C0DCA0000000000000000068 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C0DCA0000000000000000038 /* KodcaWidgetExtension */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C0DCA0000000000000000069 /* Debug */,
+				C0DCA000000000000000006A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C0DCA0000000000000000041 /* KodcaUITests */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C0DCA000000000000000006B /* Debug */,
+				C0DCA000000000000000006C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C0DCA000000000000000004D /* XCLocalSwiftPackageReference "KodcaKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = KodcaKit;
+		};
+		C0DCA0000000000000000002 /* KodcaKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C0DCA000000000000000004D;
+			productName = KodcaKit;
+		};
+		C0DCA0000000000000000004 /* KodcaKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C0DCA000000000000000004D;
+			productName = KodcaKit;
+		};
+	};
+	rootObject = C0DCA0000000000000000008 /* Project object */;
+}

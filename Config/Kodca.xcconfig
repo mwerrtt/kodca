@@ -1,0 +1,4 @@
+// Kendi telefonunda çalıştırmak için bu satırı sana ait bir kimlikle değiştir.
+// Widget kimliği ve App Group bundan otomatik türetilir.
+KODCA_BUNDLE_ID = com.mwerrtt.kodca
+KODCA_APP_GROUP = group.$(KODCA_BUNDLE_ID)
