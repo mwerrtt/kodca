@@ -1,8 +1,6 @@
 <div align="center">
 
-<img src="docs/icon.png" width="112" alt="Kodca uygulama ikonu">
-
-# Kodca
+<img src="docs/kapak.svg" width="100%" alt="Kodca: Yapay zekanın ne dediğini anla. Commit, Branch, Migration ve Rollback terimleri sırayla açıklanıyor.">
 
 **Yapay zekan “commit atıp deploy edeyim mi?” diyor. Tamam demeden önce ne dediğini anla.**
 
