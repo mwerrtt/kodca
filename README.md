@@ -13,6 +13,8 @@ Kod yazmayı yapay zekayla öğrenenler için 327 terimlik Türkçe yazılım s�
 ![Swift 6](https://img.shields.io/badge/Swift-6-FFE14D)
 [![MIT](https://img.shields.io/badge/lisans-MIT-86E6BA)](LICENSE)
 
+[Nasıl çalışıyor?](#nasıl-çalışıyor) · [Kurulum](#kurulum) · [Gizlilik](#gizlilik) · [Terim ekle](#terim-eklemek-veya-düzeltmek) · [Geliştirme](#geliştirme)
+
 <img src="docs/magaza/0-widget.jpg" width="24%" alt="Ana ekranda Kodca widget'ı"> <img src="docs/magaza/1-bugun.jpg" width="24%" alt="Bugün ekranı"> <img src="docs/magaza/4-terim.jpg" width="24%" alt="Node.js teriminin sayfası"> <img src="docs/magaza/7-profil.jpg" width="24%" alt="Unvanların göründüğü profil ekranı">
 
 </div>
@@ -49,6 +51,12 @@ Sözlük yalnızca kod kelimelerinden ibaret değil. 15 konu var: temel kavramla
 **4. Test bilgini sınar.** Her test 8 soru. Yanlış bildiğin aynı gün, doğru bildiğin 1, 3, 7, 14 ve 30 gün arayla yeniden sorulur. Bir kelimeyi farklı iki günde bilince öğrenmiş sayılırsın.
 
 **5. Unvan atlarsın.** Seviyendeki terimlerden 40'ını öğrenince bir sonraki unvana geçersin. Aynı gün arka arkaya test çözerek atlanmaz.
+
+<p align="center">
+  <img src="docs/magaza/2-sozluk.jpg" width="24%" alt="Sözlük ekranı">
+  <img src="docs/magaza/3-arama.jpg" width="24%" alt="Arama ekranı">
+  <img src="docs/magaza/6-test.jpg" width="24%" alt="Test ekranı">
+</p>
 
 ## Kurulum
 
