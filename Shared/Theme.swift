@@ -40,29 +40,39 @@ extension Level {
     }
 }
 
-/// Uygulamanın tek yazı ailesi: Schibsted Grotesk. Büyük I, küçük l ve ı birbirine karışmıyor;
-/// terim öğretirken bu önemli. Bütün boyutlar kullanıcının yazı boyutu ayarına uyar.
+/// Uygulamanın tek yazı ailesi: Geist. Bütün boyutlar kullanıcının yazı boyutu ayarına uyar.
 enum Typeface: String {
-    case regular = "SchibstedGrotesk-Regular"
-    case medium = "SchibstedGrotesk-Medium"
-    case semibold = "SchibstedGrotesk-SemiBold"
-    case heavy = "SchibstedGrotesk-ExtraBold"
+    case regular = "Geist-Regular"
+    case medium = "Geist-Medium"
+    case semibold = "Geist-SemiBold"
+    case heavy = "Geist-Bold"
+
+    /// Ayarlar'daki "Kalın Metin" uygulamayla gelen yazılara kendiliğinden işlemez; bir üst kalınlığa geçilir.
+    @MainActor var respectingBoldText: Typeface {
+        guard UIAccessibility.isBoldTextEnabled else { return self }
+        return switch self {
+        case .regular, .medium: .semibold
+        case .semibold, .heavy: .heavy
+        }
+    }
 }
 
 extension Font {
-    static func kodca(_ face: Typeface, _ size: CGFloat, relativeTo style: TextStyle = .body) -> Font {
-        .custom(face.rawValue, size: size, relativeTo: style)
+    @MainActor static func kodca(_ face: Typeface, _ size: CGFloat, relativeTo style: TextStyle = .body) -> Font {
+        .custom(face.respectingBoldText.rawValue, size: size, relativeTo: style)
     }
 
+    // Hesaplanan değerler: "Kalın Metin" uygulama açıkken değişirse yeni yazı kullanılsın.
+
     /// Terimin kendisi.
-    static let headword = kodca(.heavy, 42, relativeTo: .largeTitle)
-    static let pageTitle = kodca(.heavy, 32, relativeTo: .largeTitle)
-    static let question = kodca(.heavy, 25, relativeTo: .title2)
-    static let lead = kodca(.semibold, 20, relativeTo: .title3)
-    static let entry = kodca(.heavy, 18, relativeTo: .headline)
-    static let strong = kodca(.semibold, 17)
-    static let copy = kodca(.regular, 17)
-    static let label = kodca(.medium, 15, relativeTo: .subheadline)
-    static let small = kodca(.regular, 15, relativeTo: .subheadline)
-    static let note = kodca(.regular, 13, relativeTo: .footnote)
+    @MainActor static var headword: Font { kodca(.heavy, 40, relativeTo: .largeTitle) }
+    @MainActor static var pageTitle: Font { kodca(.heavy, 30, relativeTo: .largeTitle) }
+    @MainActor static var question: Font { kodca(.heavy, 24, relativeTo: .title2) }
+    @MainActor static var lead: Font { kodca(.semibold, 20, relativeTo: .title3) }
+    @MainActor static var entry: Font { kodca(.semibold, 18, relativeTo: .headline) }
+    @MainActor static var strong: Font { kodca(.semibold, 17) }
+    @MainActor static var copy: Font { kodca(.regular, 17) }
+    @MainActor static var label: Font { kodca(.medium, 15, relativeTo: .subheadline) }
+    @MainActor static var small: Font { kodca(.regular, 15, relativeTo: .subheadline) }
+    @MainActor static var note: Font { kodca(.regular, 13, relativeTo: .footnote) }
 }

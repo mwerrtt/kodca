@@ -340,6 +340,11 @@ struct StoreTests {
         store.save(sample())
         #expect(open().load().quizCount == 1)
         #expect(FileManager.default.fileExists(atPath: url.path + ".bozuk"))
+
+        // "Bütün verilerimi sil" kenara alınan eski kopyayı da götürmeli.
+        store.eraseAll()
+        let leftovers = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.contains("bozuk") }
+        #expect(leftovers.isEmpty)
     }
 
     @Test("İki cihazdan gelen kopyalarda en yenisi geçerli, seri korunuyor")
@@ -392,5 +397,25 @@ struct StoreTests {
         #expect(store.skips == 0)
         #expect(open().load() == Learner())
         #expect(open().savedIDs().isEmpty)
+    }
+}
+
+@Suite("Dışarıdan gelen girdi")
+struct UntrustedInputTests {
+    /// Bağlantıyı başka uygulamalar ve siteler de açabilir; yalnızca bilinen bir terime götürebilir.
+    @Test("Garip bağlantılar hiçbir terimi açmıyor", arguments: [
+        "kodca://term/", "kodca://term", "kodca://sil/api", "https://term/api", "kodca:term/api",
+        "kodca://term/../../api/..", "kodca://term/%00api", "kodca://term/api'%20OR%201=1", "kodca://term/" + String(repeating: "a", count: 50_000),
+    ])
+    func oddLinks(_ link: String) {
+        let term = URL(string: link).flatMap(Term.id(fromDeepLink:)).flatMap(Glossary.shared.term)
+        #expect(term == nil)
+    }
+
+    @Test("Çok uzun ve tuhaf aramalar çökertmiyor", arguments: [
+        String(repeating: "deploy ", count: 5_000), "((((*+?[", "\u{202E}tset", "👩‍👩‍👧‍👦", "\0", ".", "%@%n%s",
+    ])
+    func oddSearches(_ query: String) {
+        #expect(Glossary.shared.search(query).count <= Glossary.shared.terms.count)
     }
 }

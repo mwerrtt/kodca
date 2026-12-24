@@ -63,7 +63,7 @@ final class KodcaUITests: XCTestCase {
 
         let word = app.staticTexts["term-name"]
 
-        app.tabBars.buttons["Sözlük"].tap()
+        app.openTab("Sözlük")
         let search = app.searchFields.firstMatch
         XCTAssert(search.waitForExistence(timeout: 3))
         search.tap()
@@ -75,12 +75,12 @@ final class KodcaUITests: XCTestCase {
         XCTAssertEqual(word.label, "Deploy")
 
         // Anket yeniden çözülünce unvan değişiyor.
-        app.tabBars.buttons["Profil"].tap()
+        app.openTab("Profil")
         XCTAssert(app.navigationBars["Profil"].waitForExistence(timeout: 3))
         reveal(app.buttons["retake-survey"]).tap()
         answer(picks: [0, 0, 3, 3, 3, 3])
         app.buttons["Bu unvanla devam et"].tap()
-        app.tabBars.buttons["Bugün"].tap()
+        app.openTab("Bugün")
         XCTAssert(app.navigationBars["Bugün"].waitForExistence(timeout: 3))
         XCTAssert(currentLevel.label.contains("Şu an Vibecoder"))
     }
@@ -90,7 +90,7 @@ final class KodcaUITests: XCTestCase {
         app.buttons["Kelimelere başla"].tap()
 
         // Kaydedilen terim, Sözlük'te Kaydettiklerim altında duruyor.
-        app.tabBars.buttons["Sözlük"].tap()
+        app.openTab("Sözlük")
         let search = app.searchFields.firstMatch
         XCTAssert(search.waitForExistence(timeout: 3))
         search.tap()
@@ -105,12 +105,12 @@ final class KodcaUITests: XCTestCase {
         app.terminate()
         app.launchArguments = []
         app.launch()
-        app.tabBars.buttons["Sözlük"].tap()
+        app.openTab("Sözlük")
         app.buttons["Kaydettiklerim"].tap()
         XCTAssert(row.waitForExistence(timeout: 3))
 
         // Gizlilik metni uygulamanın içinden okunuyor, veriler tek yerden siliniyor.
-        app.tabBars.buttons["Profil"].tap()
+        app.openTab("Profil")
         reveal(app.buttons["privacy"]).tap()
         XCTAssert(app.staticTexts["KVKK hakların"].waitForExistence(timeout: 3))
         app.navigationBars.buttons["Profil"].tap()
@@ -125,5 +125,14 @@ final class KodcaUITests: XCTestCase {
     private func reveal(_ element: XCUIElement) -> XCUIElement {
         for _ in 0..<6 where !(element.exists && element.isHittable) { app.swipeUp() }
         return element
+    }
+}
+
+extension XCUIApplication {
+    /// iOS 26'nın sekme çubuğu yerleşirken aynı düğmeyi kısa süre iki kez bildirebiliyor; ilki yeterli.
+    func openTab(_ title: String) {
+        let tab = tabBars.buttons[title].firstMatch
+        _ = tab.waitForExistence(timeout: 5)
+        tab.tap()
     }
 }

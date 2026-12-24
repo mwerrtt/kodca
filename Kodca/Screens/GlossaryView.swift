@@ -24,6 +24,7 @@ struct GlossaryView: View {
     @State private var query = ""
     @State private var topic = Topic.all
     @State private var level: Level?
+    @State private var margin: CGFloat = 16
 
     private var results: [Term] {
         switch topic {
@@ -38,18 +39,19 @@ struct GlossaryView: View {
     var body: some View {
         let results = results
         NavigationStack {
-            VStack(spacing: 0) {
-                topics
-                list(results)
-                    .overlay { if results.isEmpty { empty } }
-            }
+            // Konular listenin üstüne sabitlenir; kaydırılan asıl alan liste olunca başlık doğru küçülür.
+            list(results)
+            .overlay { if results.isEmpty { empty } }
+            .safeAreaInset(edge: .top, spacing: 0) { topics }
             .background(Palette.paper)
             .navigationTitle("Sözlük")
+            // Arama hep görünür; büyük başlık bazı telefonlarda açılıyor, bazılarında kapalı geliyordu.
+            .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: Term.self) { TermPage(term: $0) }
             .searchable(
                 text: $query,
                 placement: .navigationBarDrawer(displayMode: .always),
-                prompt: "\(model.glossary.terms.count) terimde ara: Node.js, CRUD"
+                prompt: "\(model.glossary.terms.count) terimde ara"
             )
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
@@ -76,8 +78,10 @@ struct GlossaryView: View {
                 HStack(spacing: 8) {
                     ForEach([Topic.all, .saved] + KodcaKit.Category.allCases.map(Topic.category), id: \.self) { item in
                         Button(item.title) {
-                            topic = item
-                            withAnimation { proxy.scrollTo(item, anchor: .center) }
+                            withAnimation(.snappy(duration: 0.25)) {
+                                topic = item
+                                proxy.scrollTo(item, anchor: .center)
+                            }
                         }
                         .font(.label)
                         .foregroundStyle(topic == item ? Palette.paper : Palette.ink)
@@ -89,10 +93,15 @@ struct GlossaryView: View {
                         .id(item)
                     }
                 }
-                .padding(.horizontal, 20)
                 .padding(.vertical, 8)
             }
+            .contentMargins(.horizontal, margin, for: .scrollContent)
             .scrollIndicators(.hidden)
+            // Şerit, yan boşluktaki sistem düğmelerinin altına kaymasın.
+            .clipShape(.rect)
+            .onGeometryChange(for: CGFloat.self) { pageMargin(for: $0.size.width) } action: { margin = $0 }
+            // Zemin yukarı taşarsa gezinme çubuğundaki başlığı örter.
+            .background(Palette.paper, ignoresSafeAreaEdges: .horizontal)
         }
     }
 
@@ -121,10 +130,9 @@ struct GlossaryView: View {
 
     private func rows(_ terms: [Term]) -> some View {
         ForEach(terms) { term in
-            NavigationLink(value: term) { TermRow(term: term).padding(.vertical, 6) }
+            NavigationLink(value: term) { TermRow(term: term).padding(.vertical, 4) }
                 .listRowBackground(Color.clear)
                 .listRowSeparatorTint(Palette.line)
-                .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 4, trailing: 20))
         }
     }
 

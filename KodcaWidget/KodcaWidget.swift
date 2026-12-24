@@ -72,7 +72,7 @@ struct WordWidgetView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .widgetAccentable()
-                Text(term.short).font(.kodca(.medium, 13, relativeTo: .caption)).lineLimit(3).minimumScaleFactor(0.8)
+                Text(term.short).font(.kodca(.medium, 13, relativeTo: .caption)).lineLimit(3).minimumScaleFactor(0.75)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         case .systemSmall:
@@ -91,17 +91,17 @@ struct WordWidgetView: View {
                 // Anlam asla kesilmemeli: yer kalmazsa yazı küçülür.
                 Text(term.short)
                     .font(.kodca(.semibold, 14, relativeTo: .footnote))
-                    .minimumScaleFactor(0.7)
+                    .minimumScaleFactor(0.65)
                     .layoutPriority(1)
                 Spacer(minLength: 0)
             }
             .foregroundStyle(Palette.inkOnMarker)
             .padding(12)
         default:
-            VStack(alignment: .leading, spacing: family == .systemLarge ? 12 : 6) {
+            VStack(alignment: .leading, spacing: family == .systemLarge ? 12 : 4) {
                 HStack {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        headword(size: family == .systemLarge ? 40 : 28).layoutPriority(1)
+                        headword(size: family == .systemLarge ? 38 : 26).layoutPriority(1)
                         pronunciation
                     }
                     Spacer(minLength: 8)
@@ -109,19 +109,19 @@ struct WordWidgetView: View {
                 }
                 Text(term.short)
                     .font(.kodca(.semibold, family == .systemLarge ? 21 : 16, relativeTo: .subheadline))
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.75)
                     .layoutPriority(2)
                 if family == .systemLarge {
-                    Text(term.detail).font(.kodca(.regular, 17)).lineSpacing(3).minimumScaleFactor(0.8).layoutPriority(1)
+                    Text(term.detail).font(.kodca(.regular, 17)).lineSpacing(3).minimumScaleFactor(0.75).layoutPriority(1)
                 }
                 Spacer(minLength: 0)
                 Text("“\(term.ai)”")
                     .font(.kodca(.regular, family == .systemLarge ? 16 : 14, relativeTo: .footnote))
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.75)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .foregroundStyle(Palette.inkOnMarker)
-            .padding(16)
+            .padding(family == .systemLarge ? 16 : 14)
         }
     }
 

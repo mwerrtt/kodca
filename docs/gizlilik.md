@@ -1,6 +1,6 @@
 # Kodca gizlilik politikası ve KVKK aydınlatma metni
 
-Son güncelleme: 23 Aralık 2026
+Son güncelleme: 24 Aralık 2026
 
 **Kısaca:** Kodca kişisel veri toplamaz. Üyelik, reklam, analiz ve takip yoktur. İlerlemen kendi telefonunda durur, geliştirici onu göremez.
 
@@ -18,6 +18,8 @@ Kodca'yı [mwerrtt](https://github.com/mwerrtt) geliştiriyor. Bu metin, 6698 sa
 | Hatırlatma açık mı, saat kaçta | Bildirimi doğru saatte göstermek | Telefonundaki ayarlar |
 
 Bu bilgileri uygulamayı kullanırken sen oluşturursun. Ad, e-posta, telefon numarası, konum, rehber, reklam kimliği gibi bilgiler istenmez. Anket cevapların saklanmaz, yalnızca çıkan unvan kalır. Sözlükte aradıkların kaydedilmez.
+
+Telefonunu iCloud'a ya da bilgisayarına yedekliyorsan bu kayıtlar kendi yedeğinde de bulunur.
 
 **Geliştiriciye ya da başka bir şirkete hiçbir veri gönderilmez.** Kodca'nın sunucusu yoktur. Uygulamada üçüncü taraf analiz veya reklam kodu bulunmaz.
 

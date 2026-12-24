@@ -13,6 +13,7 @@ public final class LearnerStore {
 
     private let defaults: UserDefaults
     private let context: ModelContext?
+    private let url: URL
     private static let legacyKey = "learner"
     private static let skipsKey = "wordSkips"
 
@@ -26,6 +27,7 @@ public final class LearnerStore {
 
     init(_ access: Access, url: URL, defaults: UserDefaults, iCloudContainer: String? = nil) {
         self.defaults = defaults
+        self.url = url
         switch access {
         case .app: context = ModelContext(Database.open(at: url, iCloudContainer: iCloudContainer))
         case .widget: context = Database.openReadOnly(at: url).map { ModelContext($0) }
@@ -133,6 +135,7 @@ public final class LearnerStore {
         fetch(ProfileRecord.self).forEach(context.delete)
         fetch(SavedRecord.self).forEach(context.delete)
         try? context.save()
+        Database.removeSetAside(url)
     }
 
     // MARK: -

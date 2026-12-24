@@ -24,6 +24,10 @@ struct MarkerStroke: Shape {
     }
 }
 
+/// Kalem izi harflerin iki yanından bu kadar taşar. İz kenar boşluğuna taşırılır ki
+/// işaretli kelime, altındaki düz yazıyla aynı hizadan başlasın.
+private let markerBleed: CGFloat = 8
+
 /// Uygulamanın imzası: üstü fosforlu kalemle çizilmiş kelime.
 struct MarkedText: View {
     let text: String
@@ -41,12 +45,13 @@ struct MarkedText: View {
             .foregroundStyle(isPlain ? Palette.ink : Palette.inkOnMarker)
             .lineLimit(1)
             .minimumScaleFactor(0.4)
-            .padding(.horizontal, 10)
+            .padding(.horizontal, markerBleed)
             .padding(.vertical, 2)
             .background { MarkerStroke(progress: isPlain ? 0 : 1).fill(marker) }
+            .padding(.leading, -markerBleed)
             .onAppear {
                 guard draws, !drawn else { return }
-                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.55).delay(0.35)) { drawn = true }
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.45).delay(0.2)) { drawn = true }
             }
     }
 
@@ -61,6 +66,8 @@ struct LevelProgress: View {
     let needed: Int
     var font: Font = .pageTitle
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     private var progress: CGFloat { needed == 0 ? 0 : CGFloat(min(learned, needed)) / CGFloat(needed) }
 
     var body: some View {
@@ -71,8 +78,9 @@ struct LevelProgress: View {
                 .background(marker)
                 .mask { MarkerStroke(progress: progress) }
         }
-        .background { MarkerStroke().fill(Palette.line.opacity(0.7)) }
-        .animation(.easeOut(duration: 0.5), value: progress)
+        .background { MarkerStroke().fill(Palette.line) }
+        .padding(.leading, -markerBleed)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.5), value: progress)
         .accessibilityElement()
         .accessibilityLabel("\(level.title): \(needed) terimden \(min(learned, needed)) tanesi öğrenildi")
     }
@@ -83,7 +91,7 @@ struct LevelProgress: View {
             .foregroundStyle(color)
             .lineLimit(1)
             .minimumScaleFactor(0.5)
-            .padding(.horizontal, 10)
+            .padding(.horizontal, markerBleed)
             .padding(.vertical, 3)
     }
 }
@@ -117,15 +125,42 @@ extension ButtonStyle where Self == InkButtonStyle {
     static var ink: InkButtonStyle { InkButtonStyle() }
 }
 
-/// Fosforlu kartın üstündeki yuvarlak düğme.
-struct MarkerButtonStyle: ButtonStyle {
+/// Kartın altındaki ikincil düğmeler.
+struct QuietButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 17, weight: .bold))
-            .foregroundStyle(Palette.inkOnMarker)
-            .frame(width: 46, height: 46)
-            .background(Palette.inkOnMarker.opacity(configuration.isPressed ? 0.2 : 0.1), in: .circle)
-            .contentShape(.circle)
+            .font(.label)
+            .foregroundStyle(Palette.ink)
+            .lineLimit(1)
+            .padding(.horizontal, 14)
+            .frame(minWidth: 46, minHeight: 46)
+            .background(configuration.isPressed ? Palette.line : Palette.paper, in: .capsule)
+            .contentShape(.capsule)
+    }
+}
+
+extension AnyTransition {
+    /// Adım adım ilerleyen ekranlar: sıradaki sağdan gelir, geri dönünce soldan.
+    static func step(forward: Bool, reduceMotion: Bool) -> AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        return .asymmetric(
+            insertion: .move(edge: forward ? .trailing : .leading).combined(with: .opacity),
+            removal: .move(edge: forward ? .leading : .trailing).combined(with: .opacity)
+        )
+    }
+}
+
+/// Sistem başlıkları geniş ekranlarda 20, diğerlerinde 16 punto içeriden başlar.
+func pageMargin(for width: CGFloat) -> CGFloat { width >= 414 ? 20 : 16 }
+
+extension View {
+    /// Bütün ekranların ortak gövdesi: sistem başlığıyla aynı kenar boşluğu, geniş ekranda okunur satır.
+    func page(maxWidth: CGFloat = 640) -> some View {
+        containerRelativeFrame(.horizontal, alignment: .leading) { width, _ in
+            // Ekran kurulurken genişlik kısa bir an 0 gelebilir.
+            max(0, min(maxWidth, width - 2 * pageMargin(for: width)))
+        }
+        .frame(maxWidth: .infinity)
     }
 }
 
@@ -133,16 +168,24 @@ enum Appearance {
     /// Sistem başlıkları ve sekmeler de uygulamanın yazısını kullansın.
     @MainActor static func apply() {
         func font(_ face: Typeface, _ size: CGFloat, _ style: UIFont.TextStyle) -> UIFont {
-            let base = UIFont(name: face.rawValue, size: size) ?? .systemFont(ofSize: size, weight: .bold)
+            let base = UIFont(name: face.respectingBoldText.rawValue, size: size) ?? .systemFont(ofSize: size, weight: .bold)
             return UIFontMetrics(forTextStyle: style).scaledFont(for: base, maximumPointSize: size * 1.5)
         }
         let ink = UIColor(Palette.ink)
-        UINavigationBar.appearance().largeTitleTextAttributes = [
-            .font: font(.heavy, 34, .largeTitle), .foregroundColor: ink,
-        ]
-        UINavigationBar.appearance().titleTextAttributes = [
-            .font: font(.semibold, 17, .headline), .foregroundColor: ink,
-        ]
+        // Kaydırınca beliren çubuk beyaz değil, sayfanın zemin renginde olsun.
+        let scrolled = UINavigationBarAppearance()
+        scrolled.configureWithDefaultBackground()
+        scrolled.backgroundColor = UIColor(Palette.paper).withAlphaComponent(0.9)
+        scrolled.shadowColor = nil
+        let atTop = UINavigationBarAppearance()
+        atTop.configureWithTransparentBackground()
+        for bar in [scrolled, atTop] {
+            bar.largeTitleTextAttributes = [.font: font(.heavy, 32, .largeTitle), .foregroundColor: ink]
+            bar.titleTextAttributes = [.font: font(.semibold, 17, .headline), .foregroundColor: ink]
+        }
+        UINavigationBar.appearance().standardAppearance = scrolled
+        UINavigationBar.appearance().compactAppearance = scrolled
+        UINavigationBar.appearance().scrollEdgeAppearance = atTop
         let tab = UIFont(name: Typeface.semibold.rawValue, size: 11) ?? .systemFont(ofSize: 11, weight: .semibold)
         UITabBarItem.appearance().setTitleTextAttributes([.font: tab], for: .normal)
         UITabBarItem.appearance().setTitleTextAttributes([.font: tab], for: .selected)

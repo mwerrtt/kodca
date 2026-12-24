@@ -29,9 +29,8 @@ private struct InfoPage<Footer: View>: View {
                 }
                 footer.font(.strong)
             }
-            .padding(24)
-            .frame(maxWidth: 640, alignment: .leading)
-            .frame(maxWidth: .infinity)
+            .padding(.vertical, 20)
+            .page()
         }
         .background(Palette.paper)
         .foregroundStyle(Palette.ink)
@@ -54,7 +53,7 @@ struct PrivacyView: View {
     var body: some View {
         InfoPage(title: "Gizlilik ve KVKK", parts: [
             .init(title: "Kısaca", text: "Kodca senden kişisel veri toplamaz. Üyelik, reklam, analiz ve takip yoktur. Geliştirici senin kim olduğunu, neyi aradığını ya da kaç test çözdüğünü göremez."),
-            .init(title: "Telefonunda ne duruyor?", text: "Unvanın, test sonuçların, serin, kaydettiğin terimler ve hatırlatma saatin. Bunlar uygulamanın çalışması için telefonunda tutulur ve geliştiriciye gönderilmez." + iCloud),
+            .init(title: "Telefonunda ne duruyor?", text: "Unvanın, test sonuçların, serin, kaydettiğin terimler ve hatırlatma saatin. Bunlar uygulamanın çalışması için telefonunda tutulur ve geliştiriciye gönderilmez. Telefonunu iCloud'a ya da bilgisayarına yedekliyorsan yedeğinde de bulunur." + iCloud),
             .init(title: "Bildirimler", text: "Hatırlatmayı sen açarsan günde bir kez, telefonun içinde kurulan bir bildirim gelir. Reklam ya da kampanya için kullanılmaz. Profil'den kapatabilirsin."),
             .init(title: "Bağlantılar", text: "“Hata bildir” ve “Bu terimi öner” bağlantıları GitHub'ı açar. Orada yazdıkların herkese açıktır ve GitHub'ın kendi gizlilik kuralları geçerlidir."),
             .init(title: "KVKK hakların", text: "6698 sayılı Kanun'un 11. maddesi, verilerinin işlenip işlenmediğini öğrenme ve silinmesini isteme gibi haklar tanır. Geliştiricide sana ait bir veri bulunmadığı için bu hakları doğrudan telefonunda kullanırsın: Profil'deki “Bütün verilerimi sil” her şeyi kaldırır. Uygulamayı silmek de telefondaki kayıtları siler."),
@@ -82,7 +81,7 @@ struct AboutView: View {
             .init(title: "Kodca \(version)", text: "Kod yazmayı yapay zekayla öğrenenler için \(Glossary.shared.terms.count) terimlik sözlük. Kodları herkese açık, MIT lisanslı."),
             .init(title: "İçerik hakkında", text: "Açıklamalar öğrenmeyi kolaylaştırmak için sadeleştirilmiştir. Güvenlik ya da para içeren kararlarda ilgili aracın resmi belgesine de bak."),
             .init(title: "Marka adları", text: "React, GitHub, Swift ve benzeri adlar sahiplerinin markasıdır. Burada yalnızca ne olduklarını anlatmak için geçerler; Kodca'nın bu şirketlerle bir bağlantısı yoktur."),
-            .init(title: "Yazı tipi", text: "Schibsted Grotesk, SIL Open Font License 1.1 ile kullanılıyor. Copyright 2023 The Schibsted-Grotesk Project Authors."),
+            .init(title: "Yazı tipi", text: "Geist, SIL Open Font License 1.1 ile kullanılıyor. Copyright 2026 The Geist Project Authors."),
         ]) {
             Link("Kaynak kodu", destination: Links.source)
         }

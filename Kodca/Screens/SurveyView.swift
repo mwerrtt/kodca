@@ -14,6 +14,9 @@ struct SurveyView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var step: Step
     @State private var answers: [Int: Int] = [:]
+    @State private var isForward = true
+    @State private var isAdvancing = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(isRetake: Bool) {
         self.isRetake = isRetake
@@ -23,14 +26,35 @@ struct SurveyView: View {
     var body: some View {
         ZStack {
             Palette.paper.ignoresSafeArea()
-            switch step {
-            case .welcome: welcome
-            case .question(let index): question(at: index)
-            case .result(let level): result(level)
+            Group {
+                switch step {
+                case .welcome: welcome
+                case .question(let index): question(at: index).id(index)
+                case .result(let level): result(level)
+                }
             }
+            .transition(.step(forward: isForward, reduceMotion: reduceMotion))
         }
         .foregroundStyle(Palette.ink)
         .sensoryFeedback(.selection, trigger: step)
+    }
+
+    private func go(to next: Step, forward: Bool = true) {
+        // Yön önce değişir ki çıkan ekran da doğru tarafa kaysın.
+        isForward = forward
+        Task { withAnimation(.snappy(duration: 0.3)) { step = next } }
+    }
+
+    /// Seçim bir an görünür kalır, sonra sıradaki soruya geçilir.
+    private func pick(_ option: Int, at index: Int) {
+        guard !isAdvancing else { return }
+        isAdvancing = true
+        answers[Survey.questions[index].id] = option
+        Task {
+            try? await Task.sleep(for: .milliseconds(220))
+            go(to: index + 1 < Survey.questions.count ? .question(index + 1) : .result(Survey.level(for: answers)))
+            isAdvancing = false
+        }
     }
 
     private var welcome: some View {
@@ -41,18 +65,19 @@ struct SurveyView: View {
                     .foregroundStyle(Palette.faded)
                 Text("Backend hazır, commit atıp deploy edeyim mi?"
                     .marking("commit", with: Level.vibecoder.marker))
-                    .font(.kodca(.heavy, 40, relativeTo: .largeTitle))
-                    .tracking(-0.6)
+                    .font(.headword)
+                    .tracking(-0.8)
                     .lineSpacing(3)
                 Text("Tamam demeden önce ne dediğini anla. Kodca, kod yazarken karşına çıkan terimleri seviyene göre, günde birkaç kelimeyle öğretir.")
                     .font(.copy)
                     .lineSpacing(5)
+                Text("6 kısa soru. Bilmediğin yerde “Bilmiyorum” de, sorun değil. Üyelik yok, cevapların telefonunda kalır.")
+                    .font(.small)
+                    .lineSpacing(3)
+                    .foregroundStyle(Palette.faded)
             }
         } footer: {
-            Text("6 kısa soru. Bilmediğin yerde “Bilmiyorum” de, sorun değil. Üyelik yok, cevapların telefonunda kalır.")
-                .font(.note)
-                .foregroundStyle(Palette.faded)
-            Button("Seviyemi bul") { step = .question(0) }
+            Button("Seviyemi bul") { go(to: .question(0)) }
                 .buttonStyle(.ink)
         }
     }
@@ -62,7 +87,13 @@ struct SurveyView: View {
         return VStack(spacing: 0) {
             HStack {
                 Button {
-                    if index > 0 { step = .question(index - 1) } else if isRetake { dismiss() } else { step = .welcome }
+                    if index > 0 {
+                        go(to: .question(index - 1), forward: false)
+                    } else if isRetake {
+                        dismiss()
+                    } else {
+                        go(to: .welcome, forward: false)
+                    }
                 } label: {
                     Image(systemName: index == 0 && isRetake ? "xmark" : "chevron.left")
                         .font(.headline)
@@ -73,9 +104,10 @@ struct SurveyView: View {
                 Text("\(index + 1) / \(Survey.questions.count)")
                     .font(.label)
                     .foregroundStyle(Palette.faded)
-                    .padding(.trailing, 12)
             }
-            .padding(.horizontal, 12)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .padding(.leading, -12)
+            .page()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
@@ -85,17 +117,13 @@ struct SurveyView: View {
                         .accessibilityAddTraits(.isHeader)
                     ForEach(Array(question.options.enumerated()), id: \.offset) { pick, option in
                         ChoiceRow(text: option.text, mark: answers[question.id] == pick ? .picked : .none) {
-                            answers[question.id] = pick
-                            step = index + 1 < Survey.questions.count
-                                ? .question(index + 1)
-                                : .result(Survey.level(for: answers))
+                            self.pick(pick, at: index)
                         }
                         .accessibilityIdentifier("survey-option-\(pick)")
                     }
                 }
-                .padding(24)
-                .frame(maxWidth: 600)
-                .frame(maxWidth: .infinity)
+                .padding(.vertical, 20)
+                .page()
             }
         }
     }
@@ -118,7 +146,7 @@ struct SurveyView: View {
             }
         } footer: {
             Button(isRetake ? "Bu unvanla devam et" : "Kelimelere başla") {
-                model.finishSurvey(level: level)
+                withAnimation(.easeInOut(duration: 0.3)) { model.finishSurvey(level: level) }
                 if isRetake { dismiss() }
             }
             .buttonStyle(.ink)
@@ -134,19 +162,15 @@ struct PinnedPage<Content: View, Footer: View>: View {
     var body: some View {
         ScrollView {
             content
-                .frame(maxWidth: 600, alignment: .leading)
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, 24)
-                .padding(.top, 72)
+                .padding(.top, 56)
                 .padding(.bottom, 24)
+                .page()
         }
         .scrollBounceBehavior(.basedOnSize)
         .safeAreaInset(edge: .bottom) {
             VStack(alignment: .leading, spacing: 12) { footer }
-                .frame(maxWidth: 600, alignment: .leading)
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, 24)
                 .padding(.vertical, 12)
+                .page()
                 .background(Palette.paper)
         }
     }
@@ -158,18 +182,34 @@ struct ChoiceRow: View {
 
     let text: String
     let mark: Mark
+    var showsResult = false
     let action: () -> Void
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// Çok büyük yazıda işaret yana sığmaz, uzun kelimeleri ortadan böler; metnin altına iner.
+    private var layout: AnyLayout {
+        typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+    }
+
+    private var isMarked: Bool { mark == .right || mark == .wrong }
 
     var body: some View {
         Button(action: action) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
+            layout {
                 Text(text)
                     .font(.kodca(.medium, 17))
                     .lineSpacing(3)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                if mark == .right { Image(systemName: "checkmark").fontWeight(.bold) }
-                if mark == .wrong { Image(systemName: "xmark").fontWeight(.bold) }
+                // Yeri baştan ayrılır: işaret gelince yazı yeniden satırlara bölünmesin.
+                if typeSize.isAccessibilitySize ? isMarked : showsResult {
+                    Image(systemName: mark == .wrong ? "xmark" : "checkmark")
+                        .fontWeight(.bold)
+                        .opacity(isMarked ? 1 : 0)
+                }
             }
             .foregroundStyle(tint)
             .padding(18)
@@ -181,6 +221,7 @@ struct ChoiceRow: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility3)
         .accessibilityValue(mark == .right ? "Doğru cevap" : mark == .wrong ? "Yanlış cevap" : "")
     }
 

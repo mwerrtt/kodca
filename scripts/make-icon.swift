@@ -25,11 +25,11 @@ marker.setFill()
 stroke.fill()
 
 // Uygulamanın kendi yazı tipi.
-let fontFile = URL(fileURLWithPath: "Shared/Fonts/SchibstedGrotesk-ExtraBold.ttf")
+let fontFile = URL(fileURLWithPath: "Shared/Fonts/Geist-Bold.ttf")
 CTFontManagerRegisterFontsForURL(fontFile as CFURL, .process, nil)
 
 let letter = NSAttributedString(string: "K", attributes: [
-    .font: NSFont(name: "SchibstedGrotesk-ExtraBold", size: 500)!, .foregroundColor: ink,
+    .font: NSFont(name: "Geist-Bold", size: 500)!, .foregroundColor: ink,
 ])
 let box = letter.size()
 letter.draw(at: NSPoint(x: (1024 - box.width) / 2 + 4, y: (1024 - box.height) / 2 + 2))

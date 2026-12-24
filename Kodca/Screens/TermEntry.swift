@@ -24,20 +24,23 @@ struct TermPage: View {
                 quote(title: "Yapay zeka şöyle der", text: term.ai)
                 VStack(alignment: .leading, spacing: 8) {
                     quote(title: "Sen şöyle yazabilirsin", text: term.prompt)
-                    Button(copied ? "Kopyalandı" : "Cümleyi kopyala", systemImage: copied ? "checkmark" : "doc.on.doc") {
+                    Button {
                         UIPasteboard.general.string = term.prompt
-                        copied = true
+                        withAnimation { copied = true }
+                    } label: {
+                        Label(copied ? "Kopyalandı" : "Cümleyi kopyala", systemImage: copied ? "checkmark" : "doc.on.doc")
+                            .font(.label)
+                            .contentTransition(.symbolEffect(.replace))
+                            .frame(minHeight: 44)
+                            .contentShape(.rect)
                     }
-                    .font(.label)
-                    .frame(minHeight: 44)
-                    .padding(.leading, 19)
+                    .padding(.leading, 18)
                     .sensoryFeedback(.success, trigger: copied) { _, new in new }
                 }
                 relatedTerms
             }
-            .padding(24)
-            .frame(maxWidth: 640, alignment: .leading)
-            .frame(maxWidth: .infinity)
+            .padding(.vertical, 20)
+            .page()
         }
         .background(Palette.paper)
         .foregroundStyle(Palette.ink)
@@ -63,9 +66,11 @@ struct TermPage: View {
                 .accessibilityIdentifier("term-name")
             if let expansion = term.expansion { Text(expansion).font(.strong) }
             Button { Speaker.say(term) } label: {
-                Label("/\(term.say)/", systemImage: "speaker.wave.2.fill").font(.label)
+                Label("/\(term.say)/", systemImage: "speaker.wave.2.fill")
+                    .font(.label)
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
             }
-            .frame(minHeight: 44)
             .accessibilityLabel("Okunuşu \(term.say). Dinle")
             Text("\(term.category.title) konusunda, \(term.level.title) seviyesinde")
                 .font(.small)
@@ -75,7 +80,7 @@ struct TermPage: View {
 
     private func quote(title: String, text: String) -> some View {
         HStack(spacing: 14) {
-            Capsule().fill(term.level.marker).frame(width: 5)
+            Capsule().fill(term.level.marker).frame(width: 4)
             VStack(alignment: .leading, spacing: 6) {
                 Text(title).font(.label).foregroundStyle(Palette.faded)
                 Text(text.marking(term.name, with: term.level.marker)).font(.copy).lineSpacing(5)
@@ -124,7 +129,6 @@ struct TermRow: View {
         VStack(alignment: .leading, spacing: 4) {
             if isLearned {
                 MarkedText(text: term.name, marker: term.level.marker, font: .entry)
-                    .padding(.leading, -2)
             } else {
                 Text(term.name).font(.entry).lineLimit(1).minimumScaleFactor(0.6)
             }

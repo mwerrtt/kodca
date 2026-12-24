@@ -3,35 +3,46 @@ import SwiftUI
 
 struct TodayView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var isWide = false
+
+    /// Yan çevrilmiş telefonda ve açık iPhone Duo'da kelime ile test yan yana durur.
+    private var columns: AnyLayout {
+        isWide && !typeSize.isAccessibilitySize
+            ? AnyLayout(HStackLayout(alignment: .top, spacing: 32))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: 32))
+    }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 36) {
-                    WordCard(term: model.word)
-                    progress
+                VStack(alignment: .leading, spacing: 32) {
+                    columns {
+                        WordCard(term: model.word).frame(maxWidth: .infinity)
+                        progress.frame(maxWidth: .infinity, alignment: .leading)
+                    }
                     if !model.savedTerms.isEmpty { saved }
                 }
-                .padding(.horizontal, 16)
                 .padding(.top, 8)
                 .padding(.bottom, 32)
-                .frame(maxWidth: 640)
-                .frame(maxWidth: .infinity)
+                .page(maxWidth: .infinity)
             }
+            .onGeometryChange(for: Bool.self) { $0.size.width >= 700 } action: { isWide = $0 }
             .background(Palette.paper)
             .foregroundStyle(Palette.ink)
             .navigationTitle("Bugün")
             .navigationDestination(for: Term.self) { TermPage(term: $0) }
-            .toolbar {
-                if model.streak > 0 {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Text("\(model.streak) gün seri")
-                            .font(.label)
-                            .fixedSize()
-                            .padding(.horizontal, 8)
-                    }
-                }
+            .toolbar { streak }
+        }
+    }
+
+    /// Dokunulmayan bir bilgi; iOS 26'nın cam düğme zemini kaldırılır ki düğme sanılmasın.
+    @ToolbarContentBuilder private var streak: some ToolbarContent {
+        if model.streak > 0 {
+            let item = ToolbarItem(placement: .topBarTrailing) {
+                Text("\(model.streak) gün seri").font(.label).foregroundStyle(Palette.faded).fixedSize()
             }
+            if #available(iOS 26, *) { item.sharedBackgroundVisibility(.hidden) } else { item }
         }
     }
 
@@ -97,67 +108,75 @@ struct TodayView: View {
     }
 }
 
-/// Günün kelimesi: ana ekrandaki widget'ın büyük hali.
+/// Günün kelimesi. Terim burada da sözlük sayfasındaki gibi görünür: kâğıt üstünde fosforlu kelime.
 private struct WordCard: View {
     let term: Term
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            NavigationLink(value: term) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("/\(term.say)/").font(.label).opacity(0.75)
-                        .accessibilityLabel("Okunuşu \(term.say)")
-                    Text(term.name)
-                        .font(.kodca(.heavy, 50, relativeTo: .largeTitle))
-                        .tracking(-0.8)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.4)
-                    if let expansion = term.expansion {
-                        Text(expansion).font(.label).opacity(0.75)
-                    }
-                    Text(term.short)
-                        .font(.lead)
-                        .lineSpacing(3)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 14)
-                    Text(term.detail)
-                        .font(.copy)
-                        .lineSpacing(4)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 10)
-                }
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(term.name), \(term.short) \(term.detail)")
-            .accessibilityAddTraits(.isButton)
-            .accessibilityIdentifier("today-word")
-            .accessibilityHint("Örnek cümleleri açar")
-
-            HStack(spacing: 10) {
-                Button { Speaker.say(term) } label: { Image(systemName: "speaker.wave.2.fill") }
-                    .accessibilityLabel("Okunuşunu dinle")
-                Button { model.toggleSaved(term) } label: {
-                    Image(systemName: model.isSaved(term) ? "bookmark.fill" : "bookmark")
-                }
-                .accessibilityLabel(model.isSaved(term) ? "Kaydedilenlerden çıkar" : "Kaydet")
-                Spacer()
-                Button { model.skipWord() } label: { Image(systemName: "arrow.forward") }
-                    .accessibilityLabel("Sonraki kelime")
-                    .accessibilityIdentifier("next-word")
-            }
-            .buttonStyle(MarkerButtonStyle())
-            .padding(.top, 22)
+        VStack(alignment: .leading, spacing: 20) {
+            NavigationLink(value: term) { entry }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(term.name), \(term.short) \(term.detail)")
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("today-word")
+                .accessibilityHint("Örnek cümleleri açar")
+                .id(term.id)
+                .transition(.opacity)
+            actions
         }
-        .foregroundStyle(Palette.inkOnMarker)
-        .padding(22)
-        .background(term.level.marker, in: .rect(cornerRadius: 28))
-        .contentTransition(.opacity)
-        .animation(.snappy(duration: 0.25), value: term)
+        .padding(20)
+        .background(Palette.surface, in: .rect(cornerRadius: 24))
+        .clipShape(.rect(cornerRadius: 24))
         .sensoryFeedback(.selection, trigger: term)
+    }
+
+    private var entry: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            MarkedText(text: term.name, marker: term.level.marker, draws: true)
+            Text(term.expansion ?? "/\(term.say)/")
+                .font(.label)
+                .foregroundStyle(Palette.faded)
+                .padding(.top, 8)
+            Text(term.short)
+                .font(.lead)
+                .lineSpacing(3)
+                .padding(.top, 16)
+            Text(term.detail)
+                .font(.copy)
+                .lineSpacing(5)
+                .padding(.top, 8)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(.rect)
+    }
+
+    private var actions: some View {
+        HStack(spacing: 8) {
+            Button { Speaker.say(term) } label: { Image(systemName: "speaker.wave.2.fill") }
+                .accessibilityLabel("Okunuşunu dinle")
+            Button { model.toggleSaved(term) } label: {
+                Image(systemName: model.isSaved(term) ? "bookmark.fill" : "bookmark")
+                    .contentTransition(.symbolEffect(.replace))
+            }
+            .accessibilityLabel(model.isSaved(term) ? "Kaydedilenlerden çıkar" : "Kaydet")
+            Spacer(minLength: 0)
+            Button {
+                withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) { model.skipWord() }
+            } label: {
+                HStack(spacing: 6) {
+                    if !typeSize.isAccessibilitySize { Text("Sonraki").fixedSize() }
+                    Image(systemName: "arrow.forward")
+                }
+            }
+            .accessibilityLabel("Sonraki kelime")
+            .accessibilityIdentifier("next-word")
+        }
+        .buttonStyle(QuietButtonStyle())
     }
 }

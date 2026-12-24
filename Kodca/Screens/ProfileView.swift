@@ -4,6 +4,7 @@ import SwiftUI
 struct ProfileView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
     @AppStorage("reminderOn") private var reminderOn = false
     @AppStorage("reminderMinutes") private var reminderMinutes = 20 * 60
     @State private var isPermissionDenied = false
@@ -25,7 +26,13 @@ struct ProfileView: View {
                     Section {
                         NavigationLink("Gizlilik ve KVKK") { PrivacyView() }
                             .accessibilityIdentifier("privacy")
-                        Link("Hata bildir, terim öner", destination: Links.support)
+                        Link(destination: Links.support) {
+                            HStack {
+                                Text("Hata bildir, terim öner")
+                                Spacer()
+                                Image(systemName: "arrow.up.right").font(.footnote.bold()).foregroundStyle(Palette.faded)
+                            }
+                        }
                         NavigationLink("Kodca hakkında") { AboutView() }
                     }
                     Section {
@@ -39,11 +46,16 @@ struct ProfileView: View {
                     }
                 }
                 .font(.copy)
+                .foregroundStyle(Palette.ink)
                 .listRowBackground(Palette.surface)
             }
             .scrollContentBackground(.hidden)
             .background(Palette.paper)
             .navigationTitle("Profil")
+            .task(id: scenePhase) {
+                // İzin sonradan Ayarlar'dan kapatıldıysa düğme açık görünmesin.
+                if reminderOn, scenePhase == .active, await Reminder.isBlocked() { reminderOn = false }
+            }
             .alert("Bildirim izni kapalı", isPresented: $isPermissionDenied) {
                 Button("Ayarları aç") { openURL(URL(string: UIApplication.openSettingsURLString)!) }
                 Button("Vazgeç", role: .cancel) {}
@@ -63,7 +75,7 @@ struct ProfileView: View {
         }
     }
 
-    private func note(_ text: String) -> some View { Text(text).font(.note) }
+    private func note(_ text: String) -> some View { Text(text).font(.note).foregroundStyle(Palette.faded) }
 
     // MARK: - Unvanlar
 
@@ -73,7 +85,7 @@ struct ProfileView: View {
                 LevelProgress(
                     level: level, marker: level.marker,
                     learned: model.learned(at: level), needed: model.needed(at: level),
-                    font: .kodca(.heavy, 20, relativeTo: .title3)
+                    font: .lead
                 )
                 Text(status(of: level)).font(.small).foregroundStyle(Palette.faded)
             }
@@ -97,7 +109,7 @@ struct ProfileView: View {
 
     private var reminderSection: some View {
         Section {
-            Toggle("Günlük test hatırlatması", isOn: reminder).tint(.green)
+            Toggle("Günlük test hatırlatması", isOn: reminder).tint(Palette.right)
             if reminderOn {
                 DatePicker("Saat", selection: reminderTime, displayedComponents: .hourAndMinute)
             }
@@ -130,6 +142,9 @@ struct ProfileView: View {
             if await !Reminder.schedule(hour: reminderMinutes / 60, minute: reminderMinutes % 60) {
                 reminderOn = false
                 isPermissionDenied = true
+            } else if !reminderOn {
+                // İzin beklenirken kapatıldıysa kurulan bildirim geride kalmasın.
+                Reminder.cancel()
             }
         }
     }

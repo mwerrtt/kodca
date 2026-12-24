@@ -4,10 +4,10 @@
 <dict>
 	<key>UIAppFonts</key>
 	<array>
-		<string>SchibstedGrotesk-Regular.ttf</string>
-		<string>SchibstedGrotesk-Medium.ttf</string>
-		<string>SchibstedGrotesk-SemiBold.ttf</string>
-		<string>SchibstedGrotesk-ExtraBold.ttf</string>
+		<string>Geist-Regular.ttf</string>
+		<string>Geist-Medium.ttf</string>
+		<string>Geist-SemiBold.ttf</string>
+		<string>Geist-Bold.ttf</string>
 	</array>
 	<key>KodcaAppGroup</key>
 	<string>$(KODCA_APP_GROUP)</string>

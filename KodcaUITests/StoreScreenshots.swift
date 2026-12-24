@@ -14,7 +14,7 @@ final class StoreScreenshots: XCTestCase {
         XCTAssert(app.buttons["today-word"].waitForExistence(timeout: 10))
         capture("1-bugun")
 
-        app.tabBars.buttons["Sözlük"].tap()
+        app.openTab("Sözlük")
         XCTAssert(app.searchFields.firstMatch.waitForExistence(timeout: 3))
         capture("2-sozluk")
 
@@ -27,7 +27,7 @@ final class StoreScreenshots: XCTestCase {
         XCTAssert(app.staticTexts["term-name"].waitForExistence(timeout: 3))
         capture("4-terim")
 
-        app.tabBars.buttons["Bugün"].tap()
+        app.openTab("Bugün")
         app.swipeUp()
         capture("5-ilerleme")
         app.buttons["start-quiz"].tap()
@@ -40,7 +40,7 @@ final class StoreScreenshots: XCTestCase {
 
         app.launchArguments = ["-demo", "-reminderOn", "NO"]
         app.launch()
-        app.tabBars.buttons["Profil"].tap()
+        app.openTab("Profil")
         XCTAssert(app.navigationBars["Profil"].waitForExistence(timeout: 3))
         capture("7-profil")
         app.swipeUp()

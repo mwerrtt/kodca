@@ -18,6 +18,10 @@ Uygulama gönderilmeye hazır. Kalan adımlar senin Apple hesabını, kimliğini
 > iCloud eşitlemesi üyelik olmadan denenemedi. Yayından önce 3, 4 ve 5. adımları mutlaka yap.
 > Üyeliğin açılana kadar iCloud'suz da yayımlayabilirsin; o zaman 1. adımı atla.
 
+### İsteğe bağlı: Enhanced Security
+
+Xcode'da *Signing & Capabilities → + Capability → Enhanced Security* eklersen iOS, bellek hatalarından yararlanan saldırılara karşı ek korumaları açar. Kodca'da internet bağlantısı ve dış paket olmadığı için zorunlu değil. Eklersen TestFlight'ta gerçek telefonda yeniden dene.
+
 ## 3. Gerçek telefonda dene
 
 - Widget'ın üç boyu ve kilit ekranı biçimleri

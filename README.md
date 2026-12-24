@@ -137,6 +137,6 @@ Her gönderimde GitHub Actions mantık testlerini çalıştırır ve uygulamayı
 
 ## Lisans
 
-Kod ve terimler [MIT](LICENSE) lisanslı: al, değiştir, kullan. Yazı tipi [Schibsted Grotesk](https://github.com/schibsted/schibsted-grotesk), [SIL Open Font License](Shared/Fonts/OFL.txt) ile kullanılıyor.
+Kod ve terimler [MIT](LICENSE) lisanslı: al, değiştir, kullan. Yazı tipi [Geist](https://github.com/vercel/geist-font), [SIL Open Font License](Shared/Fonts/OFL.txt) ile kullanılıyor.
 
 React, GitHub, Swift ve benzeri adlar sahiplerinin markasıdır. Kodca'nın bu şirketlerle bir bağlantısı yoktur.

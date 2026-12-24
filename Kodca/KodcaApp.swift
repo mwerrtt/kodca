@@ -26,6 +26,7 @@ struct KodcaApp: App {
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.legibilityWeight) private var legibilityWeight
 
     var body: some View {
         @Bindable var model = model
@@ -43,13 +44,16 @@ struct RootView: View {
                     case .survey: SurveyView(isRetake: true)
                     }
                 }
+                .transition(.opacity)
             } else {
-                SurveyView(isRetake: false)
+                SurveyView(isRetake: false).transition(.opacity)
             }
         }
         .font(.copy)
         .tint(Palette.ink)
         .onOpenURL(perform: model.open)
+        .onChange(of: legibilityWeight) { Appearance.apply() }
+        .id(legibilityWeight)
         .onReceive(NotificationCenter.default.publisher(for: .NSPersistentStoreRemoteChange).receive(on: RunLoop.main)) { _ in
             if AppModel.syncsWithICloud { model.reloadFromDatabase() }
         }

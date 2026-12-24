@@ -69,18 +69,34 @@ enum Database {
     private static func container(
         _ url: URL, _ cloud: ModelConfiguration.CloudKitDatabase, allowsSave: Bool = true
     ) throws -> ModelContainer {
-        try ModelContainer(for: schema, configurations: ModelConfiguration(
-            schema: schema, url: url, allowsSave: allowsSave, cloudKitDatabase: cloud
-        ))
+        try opening.withLock {
+            try ModelContainer(for: schema, configurations: ModelConfiguration(
+                schema: schema, url: url, allowsSave: allowsSave, cloudKitDatabase: cloud
+            ))
+        }
     }
+
+    /// Core Data aynı şemayla aynı anda iki veritabanı açılınca çökebiliyor (birkaç widget birden yenilenirken olabilir).
+    private static let opening = NSLock()
 
     /// Okunamayan dosyayı silmez, kenara alır.
     private static func setAside(_ url: URL) {
-        for suffix in ["", "-wal", "-shm"] {
-            let file = URL(fileURLWithPath: url.path + suffix)
-            let target = URL(fileURLWithPath: url.path + ".bozuk" + suffix)
-            try? FileManager.default.removeItem(at: target)
-            try? FileManager.default.moveItem(at: file, to: target)
+        removeSetAside(url)
+        for suffix in suffixes {
+            try? FileManager.default.moveItem(
+                at: URL(fileURLWithPath: url.path + suffix), to: setAsideURL(url, suffix)
+            )
         }
+    }
+
+    /// Kullanıcı verilerini sildiğinde kenarda duran eski kopya da gitmeli.
+    static func removeSetAside(_ url: URL) {
+        for suffix in suffixes { try? FileManager.default.removeItem(at: setAsideURL(url, suffix)) }
+    }
+
+    private static let suffixes = ["", "-wal", "-shm"]
+
+    static func setAsideURL(_ url: URL, _ suffix: String = "") -> URL {
+        URL(fileURLWithPath: url.path + ".bozuk" + suffix)
     }
 }
