@@ -28,26 +28,19 @@ final class KodcaUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["survey-result"].label, "Vibecoder")
         app.buttons["Kelimelere başla"].tap()
         XCTAssert(app.navigationBars["Bugün"].waitForExistence(timeout: 3))
-        XCTAssert(currentLevel.label.contains("Vibecoder unvanındasın"))
+        XCTAssert(currentLevel.label.hasPrefix("Junior Vibecoder olmana"))
 
         reveal(app.buttons["start-quiz"]).tap()
-        for _ in 0..<8 {
-            let option = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'quiz-option-'")).firstMatch
-            XCTAssert(option.waitForExistence(timeout: 3))
-            option.tap()
-            let next = app.buttons["quiz-next"]
-            XCTAssert(next.waitForExistence(timeout: 3))
-            next.tap()
-        }
-        XCTAssert(app.staticTexts["quiz-score"].waitForExistence(timeout: 3))
+        solveQuiz()
+        XCTAssert(app.staticTexts["Serin başladı"].exists)
         app.buttons["quiz-done"].tap()
-        XCTAssert(app.staticTexts["1 gün seri"].waitForExistence(timeout: 3))
+        XCTAssert(app.buttons["1 gün seri"].waitForExistence(timeout: 3))
 
         // Uygulama kapanıp açılınca ilerleme duruyor, anket yeniden sorulmuyor.
         app.terminate()
         app.launchArguments = []
         app.launch()
-        XCTAssert(app.staticTexts["1 gün seri"].waitForExistence(timeout: 5))
+        XCTAssert(app.buttons["1 gün seri"].waitForExistence(timeout: 5))
     }
 
     func testExpertSurveySearchAndRetake() {
@@ -82,7 +75,7 @@ final class KodcaUITests: XCTestCase {
         app.buttons["Bu unvanla devam et"].tap()
         app.openTab("Bugün")
         XCTAssert(app.navigationBars["Bugün"].waitForExistence(timeout: 3))
-        XCTAssert(currentLevel.label.contains("Şu an Vibecoder"))
+        XCTAssert(currentLevel.label.hasPrefix("Junior Vibecoder olmana"))
     }
 
     func testSaveTermThenEraseEverything() {
@@ -117,6 +110,92 @@ final class KodcaUITests: XCTestCase {
         reveal(app.buttons["erase"]).tap()
         app.alerts.buttons["Sil"].tap()
         XCTAssert(app.buttons["Seviyemi bul"].waitForExistence(timeout: 3))
+    }
+
+    /// Seçili tasarım ortada durmalı; yoksa görünenden başkası paylaşılır.
+    private func expectCentered(_ card: String) {
+        sleep(1)
+        expectation(for: NSPredicate { [app] _, _ in
+            abs(app.buttons[card].frame.midX - app.frame.midX) < 2
+        }, evaluatedWith: app)
+        waitForExpectations(timeout: 5)
+    }
+
+    /// Tasarım adına dokununca kart, karta kaydırınca ad değişir; seçilen görsel paylaşım menüsüne gider.
+    func testSharePickerSharesChosenDesign() {
+        relaunch(["-demo", "-reminderOn", "NO"])
+        app.tabBars.buttons["Profil"].tap()
+        app.buttons["share-rank"].tap()
+
+        let marker = app.buttons["share-name-marker"]
+        XCTAssert(marker.waitForExistence(timeout: 5))
+        XCTAssert(marker.isSelected)
+        app.buttons["share-name-poster"].tap()
+        XCTAssert(app.buttons["share-name-poster"].isSelected)
+        XCTAssert(app.buttons["share-card-poster"].isSelected)
+        expectCentered("share-card-poster")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        expectCentered("share-card-poster")
+        XCUIDevice.shared.orientation = .portrait
+        expectCentered("share-card-poster")
+
+        app.buttons["share-card-poster"].swipeLeft()
+        let chat = app.buttons["share-name-chat"]
+        expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: chat)
+        waitForExpectations(timeout: 5)
+
+        app.buttons["share-image"].tap()
+        XCTAssert(app.otherElements["ActivityListView"].waitForExistence(timeout: 15))
+    }
+
+    func testStreakGrowsWithTodaysQuizAndBreaksAfterMissedDay() {
+        relaunch(["-demo", "-reminderOn", "NO"])
+        app.buttons["12 gün seri"].tap()
+        XCTAssert(streakCount.waitForExistence(timeout: 3))
+        XCTAssert(streakCount.label.hasPrefix("12"))
+
+        reveal(app.buttons["streak-quiz"]).tap()
+        solveQuiz()
+        XCTAssert(app.staticTexts["Serin 13 gün oldu"].exists)
+        reveal(app.buttons["quiz-streak"]).tap()
+        XCTAssert(app.navigationBars["Seri"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["streak-quiz"].exists)
+        app.buttons["Kapat"].tap()
+        app.buttons["quiz-done"].tap()
+        XCTAssert(streakCount.waitForExistence(timeout: 3))
+        XCTAssert(streakCount.label.hasPrefix("13"))
+
+        // Bir gün kaçırılınca köşedeki sayı kalkıyor, eski seri takvimde duruyor.
+        relaunch(["-demo", "-demoMissed", "1", "-reminderOn", "NO"])
+        XCTAssert(app.buttons["today-word"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["streak"].exists)
+        let strip = reveal(app.buttons["streak-strip"])
+        XCTAssertEqual(strip.value as? String, "Son serin 12 gündü. Bugün yenisini başlat.")
+        strip.tap()
+        XCTAssert(streakCount.waitForExistence(timeout: 3))
+        XCTAssert(streakCount.label.contains("bitti"))
+    }
+
+    private var streakCount: XCUIElement { app.descendants(matching: .any)["streak-count"].firstMatch }
+
+    private func relaunch(_ arguments: [String]) {
+        app.terminate()
+        app.launchArguments = arguments
+        app.launch()
+    }
+
+    private func solveQuiz() {
+        for number in 1...8 {
+            // Geçiş bitmeden dokunulursa dokunuş giden soruya düşüyor.
+            XCTAssert(app.staticTexts["Soru \(number) / 8"].waitForExistence(timeout: 3))
+            let option = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'quiz-option-'")).firstMatch
+            XCTAssert(option.waitForExistence(timeout: 3))
+            option.tap()
+            let next = app.buttons["quiz-next"]
+            XCTAssert(next.waitForExistence(timeout: 3))
+            next.tap()
+        }
+        XCTAssert(app.staticTexts["quiz-score"].waitForExistence(timeout: 3))
     }
 
     private var currentLevel: XCUIElement { app.staticTexts["current-level"] }

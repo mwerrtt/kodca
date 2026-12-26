@@ -11,6 +11,12 @@ struct QuizView: View {
     @State private var missed: [Term] = []
     @State private var isFinished = false
     @State private var promotedTo: Level?
+    /// Test başlarken öğrenilmiş terim sayısı; sonuçta aradaki fark söylenir.
+    @State private var learnedBefore: Int?
+    /// Bu test bugünün ilk testiyse seri bir gün uzadı.
+    @State private var streakGrew = false
+    @State private var openedTerm: Term?
+    @State private var showsStreak = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -27,41 +33,51 @@ struct QuizView: View {
             .transition(.step(forward: true, reduceMotion: reduceMotion))
         }
         .foregroundStyle(Palette.ink)
+        .sheet(item: $openedTerm) { TermSheet(term: $0) }
+        .sheet(isPresented: $showsStreak) { StreakSheet() }
     }
 
     // MARK: - Soru
 
     private func quiz(_ question: QuizQuestion) -> some View {
         VStack(spacing: 0) {
-            HStack(spacing: 12) {
-                Button { dismiss() } label: {
-                    Image(systemName: "xmark").font(.headline).frame(width: 44, height: 44)
+            VStack(spacing: 4) {
+                HStack(spacing: 12) {
+                    Button { dismiss() } label: {
+                        Label("Bırak", systemImage: "xmark")
+                            .font(.strong)
+                            .frame(minHeight: 44)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Testi bırak")
+                    Spacer()
+                    Text("Soru \(index + 1) / \(questions.count)").font(.kodca(.medium, 17)).foregroundStyle(Palette.faded)
                 }
-                .accessibilityLabel("Testi bırak")
-                ProgressView(value: Double(index + (picked == nil ? 0 : 1)), total: Double(questions.count))
-                    .tint(Palette.ink)
-                    .accessibilityLabel("Soru \(index + 1) / \(questions.count)")
+                ProgressBar(
+                    value: Double(index + (picked == nil ? 0 : 1)) / Double(questions.count),
+                    tint: Palette.ink, height: 6
+                )
             }
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-            .padding(.leading, -12)
             .page()
 
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text(question.instruction).font(.label).foregroundStyle(Palette.faded)
-                        Group {
-                            if question.kind == .meaning {
-                                MarkedText(text: question.body, marker: question.term.level.marker)
-                            } else {
-                                Text(question.body).font(.question).lineSpacing(3)
-                                    .dynamicTypeSize(...DynamicTypeSize.accessibility3)
-                            }
-                        }
-                        .padding(.bottom, 16)
-                        ForEach(question.options) { option in
-                            ChoiceRow(text: question.label(for: option), mark: mark(option, in: question), showsResult: true) {
+                        Text(question.instruction).font(.copy).foregroundStyle(Palette.faded)
+                        Text(prompt(of: question))
+                            .font(question.kind == .meaning ? .pageTitle : .question)
+                            .lineSpacing(5)
+                            .dynamicTypeSize(...DynamicTypeSize.accessibility3)
+                            .padding(.bottom, 14)
+                        ForEach(Array(zip(["A", "B", "C", "D"], question.options)), id: \.1.id) { letter, option in
+                            ChoiceRow(
+                                text: question.label(for: option), mark: mark(option, in: question),
+                                letter: letter, showsResult: true
+                            ) {
                                 guard picked == nil else { return }
+                                if learnedBefore == nil { learnedBefore = model.learner.learnedTotal }
                                 withAnimation(.snappy(duration: 0.25)) { picked = option }
                                 model.answer(question, with: option)
                                 if !question.isCorrect(option) { missed.append(question.term) }
@@ -108,7 +124,13 @@ struct QuizView: View {
     private func mark(_ option: Term, in question: QuizQuestion) -> ChoiceRow.Mark {
         guard let picked else { return .none }
         if question.isCorrect(option) { return .right }
-        return option == picked ? .wrong : .none
+        return option == picked ? .wrong : .dimmed
+    }
+
+    /// Boşluk doldurmada cevaptan sonra cümle tamamlanır, doğru terim yeşil görünür.
+    private func prompt(of question: QuizQuestion) -> AttributedString {
+        guard question.kind == .sentence, picked != nil else { return AttributedString(question.body) }
+        return question.term.ai.marking(question.term.name, with: Palette.rightFill, ink: Palette.right)
     }
 
     private static let explanationID = "aciklama"
@@ -118,12 +140,16 @@ struct QuizView: View {
 
     private func explanation(_ question: QuizQuestion, isRight: Bool) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            // Anlam sorusunda terim zaten ekranda; diğerlerinde doğru terimi yaz.
-            Text(isRight ? "Doğru" : question.kind == .meaning ? "Yanlış" : "Doğrusu: \(question.term.name)")
-                .font(.lead)
+            Text(isRight ? "Doğru cevap" : "Yanlış cevap")
+                .font(.question)
                 .foregroundStyle(isRight ? Palette.right : Palette.wrong)
-            if question.kind == .sentence { Text(question.term.short).font(.strong) }
-            Text(question.term.detail).font(.small).lineSpacing(4)
+            // Sorunun kendisinde yazanı yineleme: eksik olan neyse onu söyle.
+            switch question.kind {
+            case .sentence: Text("\(question.term.name): \(question.term.short)").font(.strong)
+            case .term: Text("Doğrusu: \(question.term.name)").font(.strong)
+            case .meaning: EmptyView()
+            }
+            Text(question.term.detail).font(.copy).lineSpacing(3)
         }
         // Telefon katlanıp ekran daralınca metin kısalmasın, alt satıra geçsin.
         .fixedSize(horizontal: false, vertical: true)
@@ -139,12 +165,11 @@ struct QuizView: View {
         .padding(.top, 20)
         .padding(.bottom, 12)
         .page()
-        .background(alignment: .top) {
-            VStack(spacing: 0) {
-                Rectangle().fill(isRight ? Palette.right : Palette.wrong).frame(height: 3)
-                Palette.surface
-            }
-            .ignoresSafeArea(edges: [.horizontal, .bottom])
+        .background {
+            UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28)
+                .fill(Palette.paper)
+                .shadow(color: .black.opacity(0.14), radius: 20, y: -4)
+                .ignoresSafeArea(edges: [.horizontal, .bottom])
         }
     }
 
@@ -154,9 +179,22 @@ struct QuizView: View {
             if index + 1 < questions.count {
                 index += 1
             } else {
+                streakGrew = !model.hasQuizzedToday
                 promotedTo = model.finishQuiz()
                 isFinished = true
             }
+        }
+    }
+
+    /// Aynı ekranda yeni bir teste başlar.
+    private func restart() {
+        withAnimation(.snappy(duration: 0.3)) {
+            questions = model.makeQuiz()
+            index = 0
+            missed = []
+            promotedTo = nil
+            learnedBefore = nil
+            isFinished = false
         }
     }
 
@@ -164,32 +202,98 @@ struct QuizView: View {
 
     private var summary: some View {
         PinnedPage {
-            VStack(alignment: .leading, spacing: 20) {
-                if let promotedTo {
-                    Text("Yeni unvanın").font(.lead).foregroundStyle(Palette.faded)
-                    MarkedText(text: promotedTo.title, marker: promotedTo.marker, draws: true)
-                    Text(promotedTo.summary).font(.lead).lineSpacing(4)
-                    Divider()
-                }
-                Text("\(questions.count) sorudan \(questions.count - missed.count) doğru")
-                    .font(promotedTo == nil ? .pageTitle : .lead)
-                    .accessibilityIdentifier("quiz-score")
-                Text(missed.isEmpty
-                    ? "Hepsini bildin. Kelimeler unutmaya başlayacağın zaman yeniden sorulacak."
-                    : "Kaçırdıkların bir sonraki testte yeniden gelecek:")
-                    .foregroundStyle(Palette.faded)
-                ForEach(missed) { term in
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(term.name).font(.entry)
-                        Text(term.short).font(.small).foregroundStyle(Palette.faded)
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Test bitti").font(.pageTitle).accessibilityAddTraits(.isHeader)
+                ScoreCard(
+                    right: questions.count - missed.count, wrong: missed.count,
+                    newlyLearned: model.learner.learnedTotal - (learnedBefore ?? model.learner.learnedTotal),
+                    promotedTo: promotedTo
+                )
+                VStack(alignment: .leading, spacing: 4) {
+                    SectionHeader(title: streakTitle) {
+                        Button { showsStreak = true } label: { LinkLabel(title: "Takvim") }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Seri takvimi")
+                            .accessibilityIdentifier("quiz-streak")
                     }
-                    .padding(.top, 4)
+                    StreakStrip(growsToToday: streakGrew)
+                }
+                if !missed.isEmpty {
+                    SectionHeader(title: missed.count == 1 ? "Yanlış yaptığın" : "Yanlış yaptıkların")
+                    ForEach(missed) { term in
+                        VStack(spacing: 12) {
+                            Button { openedTerm = term } label: { TermRow(term: term, showsChevron: true) }
+                                .buttonStyle(.plain)
+                            Divider().overlay(Palette.line)
+                        }
+                    }
+                    Text("Bir sonraki testte yeniden sorulacak.").font(.small).foregroundStyle(Palette.faded)
                 }
             }
         } footer: {
             Button("Bitir") { dismiss() }
                 .buttonStyle(.ink)
                 .accessibilityIdentifier("quiz-done")
+            Button("Bir test daha çöz", action: restart).buttonStyle(.secondary)
         }
+    }
+
+    private var streakTitle: String {
+        guard streakGrew else { return "\(model.streak) günlük serin sürüyor" }
+        return model.streak == 1 ? "Serin başladı" : "Serin \(model.streak) gün oldu"
+    }
+}
+
+/// Kaç doğru, kaç yanlış ve bunun unvana etkisi.
+private struct ScoreCard: View {
+    let right: Int
+    let wrong: Int
+    let newlyLearned: Int
+    let promotedTo: Level?
+    @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout(spacing: 36))
+        VStack(alignment: .leading, spacing: 8) {
+            layout {
+                count(right, "doğru")
+                count(wrong, "yanlış")
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(right + wrong) sorudan \(right) doğru, \(wrong) yanlış")
+            .accessibilityAddTraits(.isStaticText)
+            .accessibilityIdentifier("quiz-score")
+            if let promotedTo {
+                Text("Yeni unvanın").font(.kodca(.medium, 17))
+                CardTitle(text: promotedTo.title, level: promotedTo, font: .pageTitle)
+                Text(promotedTo.summary).font(.copy).lineSpacing(3)
+            } else {
+                Text(headline).font(.lead)
+                Text(model.progressLine).font(.copy)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .levelCard(model.learner.level)
+    }
+
+    private var headline: String {
+        if newlyLearned > 0 { return "\(newlyLearned) kelime daha öğrendin." }
+        return wrong == 0
+            ? "Hepsini bildin. Başka bir gün yine bilirsen öğrenmiş sayılırsın."
+            : "Bir kelimeyi farklı iki günde doğru bilince öğrenmiş sayılırsın."
+    }
+
+    private func count(_ number: Int, _ label: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text("\(number)")
+                .font(.kodca(.heavy, 64, relativeTo: .largeTitle))
+                .foregroundStyle(model.learner.level.cardTitle)
+            Text(label).font(.lead)
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.5)
     }
 }

@@ -65,7 +65,7 @@ struct SurveyView: View {
                     .foregroundStyle(Palette.faded)
                 Text("Backend hazır, commit atıp deploy edeyim mi?"
                     .marking("commit", with: Level.vibecoder.marker))
-                    .font(.headword)
+                    .font(.kodca(.heavy, 40, relativeTo: .largeTitle))
                     .tracking(-0.8)
                     .lineSpacing(3)
                 Text("Tamam demeden önce ne dediğini anla. Kodca, kod yazarken karşına çıkan terimleri seviyene göre, günde birkaç kelimeyle öğretir.")
@@ -131,14 +131,17 @@ struct SurveyView: View {
     private func result(_ level: Level) -> some View {
         PinnedPage {
             VStack(alignment: .leading, spacing: 20) {
-                Text("Unvanın")
-                    .font(.lead)
-                    .foregroundStyle(Palette.faded)
-                MarkedText(text: level.title, marker: level.marker, draws: true)
-                    .accessibilityIdentifier("survey-result")
-                Text(level.summary)
-                    .font(.lead)
-                    .lineSpacing(4)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Unvanın").font(.kodca(.medium, 17))
+                    CardTitle(text: level.title, level: level)
+                        .accessibilityIdentifier("survey-result")
+                    Text(level.summary)
+                        .font(.lead)
+                        .lineSpacing(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 8)
+                }
+                .levelCard(level)
                 if let next = level.next {
                     Text("Sıradaki unvan \(next.title). Bu seviyenin \(model.needed(at: level)) terimini öğrenince senin.")
                         .foregroundStyle(Palette.faded)
@@ -162,11 +165,13 @@ struct PinnedPage<Content: View, Footer: View>: View {
     var body: some View {
         ScrollView {
             content
-                .padding(.top, 56)
+                .padding(.top, 24)
                 .padding(.bottom, 24)
                 .page()
         }
         .scrollBounceBehavior(.basedOnSize)
+        // Kayan yazı saatin altına girmesin.
+        .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: 0).background(Palette.paper) }
         .safeAreaInset(edge: .bottom) {
             VStack(alignment: .leading, spacing: 12) { footer }
                 .padding(.vertical, 12)
@@ -178,10 +183,12 @@ struct PinnedPage<Content: View, Footer: View>: View {
 
 /// Anket ve testte kullanılan şık.
 struct ChoiceRow: View {
-    enum Mark { case none, picked, right, wrong }
+    enum Mark { case none, picked, right, wrong, dimmed }
 
     let text: String
     let mark: Mark
+    /// Testte şıkların başındaki harf. Ankette doğru cevap olmadığı için harf de yok.
+    var letter: String?
     var showsResult = false
     let action: () -> Void
 
@@ -191,7 +198,7 @@ struct ChoiceRow: View {
     private var layout: AnyLayout {
         typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+            : AnyLayout(HStackLayout(spacing: 12))
     }
 
     private var isMarked: Bool { mark == .right || mark == .wrong }
@@ -199,6 +206,14 @@ struct ChoiceRow: View {
     var body: some View {
         Button(action: action) {
             layout {
+                if let letter {
+                    Text(letter)
+                        .font(.kodca(.semibold, 16))
+                        .foregroundStyle(isMarked ? Palette.paper : tint)
+                        .frame(minWidth: 34, minHeight: 34)
+                        .background(isMarked ? tint : Palette.paper, in: .circle)
+                        .accessibilityHidden(true)
+                }
                 Text(text)
                     .font(.kodca(.medium, 17))
                     .lineSpacing(3)
@@ -212,11 +227,12 @@ struct ChoiceRow: View {
                 }
             }
             .foregroundStyle(tint)
-            .padding(18)
-            .background(Palette.surface, in: .rect(cornerRadius: 16))
+            .padding(.horizontal, letter == nil ? 18 : 14)
+            .padding(.vertical, letter == nil ? 18 : 13)
+            .background(fill, in: .rect(cornerRadius: 20))
             .overlay {
-                RoundedRectangle(cornerRadius: 16)
-                    .strokeBorder(tint, lineWidth: mark == .none ? 0 : 2)
+                RoundedRectangle(cornerRadius: 20)
+                    .strokeBorder(tint, lineWidth: mark == .none || mark == .dimmed ? 0 : 2)
             }
             .contentShape(.rect)
         }
@@ -230,6 +246,15 @@ struct ChoiceRow: View {
         case .none, .picked: Palette.ink
         case .right: Palette.right
         case .wrong: Palette.wrong
+        case .dimmed: Palette.faded
+        }
+    }
+
+    private var fill: Color {
+        switch mark {
+        case .none, .picked, .dimmed: Palette.surface
+        case .right: Palette.rightFill
+        case .wrong: Palette.wrongFill
         }
     }
 }

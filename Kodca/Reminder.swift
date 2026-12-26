@@ -3,6 +3,9 @@ import UserNotifications
 
 /// Günlük test hatırlatması. Bildirim telefonun içinde kurulur, sunucu yoktur.
 enum Reminder {
+    static let onKey = "reminderOn"
+    static let minutesKey = "reminderMinutes"
+    static let defaultMinutes = 20 * 60
     private static let id = "daily-quiz"
 
     /// İzin verilmediyse `false` döner.
@@ -27,6 +30,12 @@ enum Reminder {
 
     static func isBlocked() async -> Bool {
         await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied
+    }
+
+    /// Hatırlatmayı kaldırır, saatini de unutur.
+    static func reset() {
+        cancel()
+        for key in [onKey, minutesKey] { UserDefaults.standard.removeObject(forKey: key) }
     }
 
     static func cancel() {

@@ -3,37 +3,67 @@ import SwiftUI
 
 struct ProfileView: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.openURL) private var openURL
-    @Environment(\.scenePhase) private var scenePhase
-    @AppStorage("reminderOn") private var reminderOn = false
-    @AppStorage("reminderMinutes") private var reminderMinutes = 20 * 60
-    @State private var isPermissionDenied = false
     @State private var isConfirmingErase = false
+    @State private var isSharing = false
 
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    VStack(spacing: 12) {
+                        RankCard(summary: model.rankSummary)
+                        Button { isSharing = true } label: {
+                            // Listedeki `Label` büyük yazıda metni simgenin altına sarıp kesiyor.
+                            HStack(spacing: 10) {
+                                Image(systemName: "square.and.arrow.up").accessibilityHidden(true)
+                                Text("Unvanını paylaş")
+                            }
+                        }
+                        .buttonStyle(.ink)
+                        .accessibilityIdentifier("share-rank")
+                    }
+                    .plainRow()
+                }
+                Section {
+                    RankPath().plainRow()
+                } header: {
+                    header("Unvan yolun")
+                } footer: {
+                    note("Bir sonraki unvan için o seviyeden \(Learner.promotionGoal) kelime öğrenmen yeter.")
+                        .padding(.leading, -16)
+                }
                 Group {
-                    Section { levels } footer: { note(totals) }
-                    reminderSection
                     Section {
-                        NavigationLink("Widget nasıl eklenir?") { WidgetGuide() }
-                        Button("Anketi yeniden çöz") { model.cover = .survey }
-                            .accessibilityIdentifier("retake-survey")
+                        ReminderRows()
+                        NavigationLink { WidgetGuide() } label: {
+                            SettingLabel(title: "Ana ekrana widget ekle", symbol: "square.grid.2x2.fill", tint: Level.juniorDeveloper.marker)
+                        }
+                        Button { model.cover = .survey } label: {
+                            SettingLabel(title: "Anketi yeniden çöz", symbol: "arrow.counterclockwise", tint: Level.developer.marker)
+                        }
+                        .accessibilityIdentifier("retake-survey")
+                    } header: {
+                        header("Ayarlar")
                     } footer: {
-                        note("Anket yalnızca unvanını değiştirir, öğrendiğin kelimeler silinmez.")
+                        note("Hatırlatma günde bir kez, yalnızca test için gelir. Anket yalnızca unvanını değiştirir, öğrendiğin kelimeler silinmez.")
                     }
                     Section {
-                        NavigationLink("Gizlilik ve KVKK") { PrivacyView() }
-                            .accessibilityIdentifier("privacy")
                         Link(destination: Links.support) {
                             HStack {
-                                Text("Hata bildir, terim öner")
+                                SettingLabel(title: "Hata bildir, terim öner", symbol: "bubble.left.fill", tint: Palette.line)
                                 Spacer()
                                 Image(systemName: "arrow.up.right").font(.footnote.bold()).foregroundStyle(Palette.faded)
                             }
                         }
-                        NavigationLink("Kodca hakkında") { AboutView() }
+                        NavigationLink { PrivacyView() } label: {
+                            SettingLabel(title: "Gizlilik ve KVKK", symbol: "lock.fill", tint: Palette.line)
+                        }
+                        .accessibilityIdentifier("privacy")
+                        NavigationLink { AboutView() } label: {
+                            SettingLabel(title: "Kodca hakkında", symbol: "info", tint: Palette.line)
+                        }
+                    } header: {
+                        header("Yardım")
                     }
                     Section {
                         Button("Bütün verilerimi sil", role: .destructive) { isConfirmingErase = true }
@@ -49,25 +79,15 @@ struct ProfileView: View {
                 .foregroundStyle(Palette.ink)
                 .listRowBackground(Palette.surface)
             }
+            .contentMargins(.top, 8, for: .scrollContent)
             .scrollContentBackground(.hidden)
+            .belowTopBar()
             .background(Palette.paper)
             .navigationTitle("Profil")
-            .task(id: scenePhase) {
-                // İzin sonradan Ayarlar'dan kapatıldıysa düğme açık görünmesin.
-                if reminderOn, scenePhase == .active, await Reminder.isBlocked() { reminderOn = false }
-            }
-            .alert("Bildirim izni kapalı", isPresented: $isPermissionDenied) {
-                Button("Ayarları aç") { openURL(URL(string: UIApplication.openSettingsURLString)!) }
-                Button("Vazgeç", role: .cancel) {}
-            } message: {
-                Text("Hatırlatma için Ayarlar'da Kodca bildirimlerine izin ver, sonra yeniden aç.")
-            }
+            .toolbarTitleDisplayMode(.inlineLarge)
+            .sheet(isPresented: $isSharing) { SharePicker(content: model.shareContent) }
             .alert("Bütün verilerin silinsin mi?", isPresented: $isConfirmingErase) {
-                Button("Sil", role: .destructive) {
-                    reminderOn = false
-                    reminderMinutes = 20 * 60
-                    model.eraseEverything()
-                }
+                Button("Sil", role: .destructive) { model.eraseEverything() }
                 Button("Vazgeç", role: .cancel) {}
             } message: {
                 Text("Unvanın, öğrendiğin ve kaydettiğin terimler silinir. Bu işlem geri alınamaz.")
@@ -77,75 +97,16 @@ struct ProfileView: View {
 
     private func note(_ text: String) -> some View { Text(text).font(.note).foregroundStyle(Palette.faded) }
 
-    // MARK: - Unvanlar
-
-    private var levels: some View {
-        ForEach(Level.allCases) { level in
-            VStack(alignment: .leading, spacing: 6) {
-                LevelProgress(
-                    level: level, marker: level.marker,
-                    learned: model.learned(at: level), needed: model.needed(at: level),
-                    font: .lead
-                )
-                Text(status(of: level)).font(.small).foregroundStyle(Palette.faded)
-            }
-            .padding(.vertical, 4)
-            .accessibilityElement(children: .combine)
-        }
+    private func header(_ text: String) -> some View {
+        Text(text).font(.lead).foregroundStyle(Palette.ink).textCase(nil).padding(.leading, -16)
     }
+}
 
-    private func status(of level: Level) -> String {
-        let count = "\(model.glossary.terms(at: level).count) terimden \(model.learned(at: level)) tanesi öğrenildi"
-        return level == model.learner.level ? "Şu anki unvanın. \(count)" : count
-    }
-
-    private var totals: String {
-        let learner = model.learner
-        guard learner.quizCount > 0 else { return "Bir unvanı tamamen boyamak için o seviyeden \(Learner.promotionGoal) terim öğren." }
-        return "Bir unvanı boyamak için \(Learner.promotionGoal) terim yeter. Toplam \(learner.quizCount) test çözdün, \(learner.learnedTotal) terim öğrendin."
-    }
-
-    // MARK: - Hatırlatma
-
-    private var reminderSection: some View {
-        Section {
-            Toggle("Günlük test hatırlatması", isOn: reminder).tint(Palette.right)
-            if reminderOn {
-                DatePicker("Saat", selection: reminderTime, displayedComponents: .hourAndMinute)
-            }
-        } footer: {
-            note("Günde bir kez, yalnızca test için. Reklam ya da kampanya bildirimi gönderilmez.")
-        }
-    }
-
-    private var reminder: Binding<Bool> {
-        Binding(get: { reminderOn }, set: { isOn in
-            reminderOn = isOn
-            if isOn { schedule() } else { Reminder.cancel() }
-        })
-    }
-
-    private var reminderTime: Binding<Date> {
-        Binding(get: {
-            Calendar.current.date(
-                bySettingHour: reminderMinutes / 60, minute: reminderMinutes % 60, second: 0, of: .now
-            ) ?? .now
-        }, set: { date in
-            let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
-            reminderMinutes = (parts.hour ?? 20) * 60 + (parts.minute ?? 0)
-            schedule()
-        })
-    }
-
-    private func schedule() {
-        Task {
-            if await !Reminder.schedule(hour: reminderMinutes / 60, minute: reminderMinutes % 60) {
-                reminderOn = false
-                isPermissionDenied = true
-            } else if !reminderOn {
-                // İzin beklenirken kapatıldıysa kurulan bildirim geride kalmasın.
-                Reminder.cancel()
-            }
-        }
+private extension View {
+    /// Listenin içinde ama satır zemini ve çizgisi olmayan bölüm.
+    func plainRow() -> some View {
+        listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
     }
 }

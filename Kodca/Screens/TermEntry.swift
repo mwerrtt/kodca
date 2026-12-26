@@ -4,8 +4,6 @@ import SwiftUI
 /// Bir terimin sözlük maddesi.
 struct TermPage: View {
     let term: Term
-    @Environment(AppModel.self) private var model
-    @State private var copied = false
     private let related: [Term]
 
     init(term: Term) {
@@ -15,88 +13,134 @@ struct TermPage: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
-                header
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(term.short).font(.lead).lineSpacing(3)
-                    Text(term.detail).font(.copy).lineSpacing(5)
-                }
-                quote(title: "Yapay zeka şöyle der", text: term.ai)
-                VStack(alignment: .leading, spacing: 8) {
-                    quote(title: "Sen şöyle yazabilirsin", text: term.prompt)
-                    Button {
-                        UIPasteboard.general.string = term.prompt
-                        withAnimation { copied = true }
-                    } label: {
-                        Label(copied ? "Kopyalandı" : "Cümleyi kopyala", systemImage: copied ? "checkmark" : "doc.on.doc")
-                            .font(.label)
-                            .contentTransition(.symbolEffect(.replace))
-                            .frame(minHeight: 44)
-                            .contentShape(.rect)
+            VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 16) {
+                    TermCardText(term: term)
+                    CardActions {
+                        SpeakButton(term: term)
+                        SaveButton(term: term)
+                        ShareLink(item: "\(term.name): \(term.short)\n\n\(term.detail)\n\nKodca sözlüğünden") {
+                            Label("Paylaş", systemImage: "square.and.arrow.up")
+                        }
                     }
-                    .padding(.leading, 18)
-                    .sensoryFeedback(.success, trigger: copied) { _, new in new }
                 }
-                relatedTerms
+                .levelCard(term.level)
+                ExampleSection(title: "Yapay zeka şöyle der", sentence: term.ai, term: term)
+                ExampleSection(title: "Sen şöyle yazabilirsin", sentence: term.prompt, term: term, copies: true)
+                RelatedSection(terms: related)
+                Text("\(term.category.title) konusunda, \(term.level.title) seviyesinde")
+                    .font(.note)
+                    .foregroundStyle(Palette.faded)
+                    .padding(.top, 8)
             }
-            .padding(.vertical, 20)
+            .padding(.top, 4)
+            .padding(.bottom, 24)
             .page()
         }
+        .belowTopBar()
         .background(Palette.paper)
         .foregroundStyle(Palette.ink)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                ShareLink(item: "\(term.name): \(term.short)\n\n\(term.detail)\n\nKodca sözlüğünden") {
-                    Label("Paylaş", systemImage: "square.and.arrow.up")
-                }
-                Button(
-                    model.isSaved(term) ? "Kaydedilenlerden çıkar" : "Kaydet",
-                    systemImage: model.isSaved(term) ? "bookmark.fill" : "bookmark"
-                ) { model.toggleSaved(term) }
-                    .accessibilityIdentifier("save-term")
-            }
-        }
     }
+}
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            MarkedText(text: term.name, marker: term.level.marker)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("term-name")
-            if let expansion = term.expansion { Text(expansion).font(.strong) }
-            Button { Speaker.say(term) } label: {
-                Label("/\(term.say)/", systemImage: "speaker.wave.2.fill")
-                    .font(.label)
-                    .frame(minHeight: 44)
-                    .contentShape(.rect)
-            }
-            .accessibilityLabel("Okunuşu \(term.say). Dinle")
-            Text("\(term.category.title) konusunda, \(term.level.title) seviyesinde")
-                .font(.small)
-                .foregroundStyle(Palette.faded)
-        }
+struct SpeakButton: View {
+    let term: Term
+
+    var body: some View {
+        Button { Speaker.say(term) } label: { Label("Dinle", systemImage: "speaker.wave.2.fill") }
+            .accessibilityLabel("Okunuşunu dinle: \(term.say)")
     }
+}
 
-    private func quote(title: String, text: String) -> some View {
-        HStack(spacing: 14) {
-            Capsule().fill(term.level.marker).frame(width: 4)
-            VStack(alignment: .leading, spacing: 6) {
-                Text(title).font(.label).foregroundStyle(Palette.faded)
-                Text(text.marking(term.name, with: term.level.marker)).font(.copy).lineSpacing(5)
-            }
+struct SaveButton: View {
+    let term: Term
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let isSaved = model.isSaved(term)
+        Button { model.toggleSaved(term) } label: {
+            Label(isSaved ? "Kaydedildi" : "Kaydet", systemImage: isSaved ? "bookmark.fill" : "bookmark")
         }
-        .fixedSize(horizontal: false, vertical: true)
-        .accessibilityElement(children: .combine)
+        .accessibilityLabel(isSaved ? "Kaydedilenlerden çıkar" : "Kaydet")
+        .accessibilityIdentifier("save-term")
     }
+}
 
-    private var relatedTerms: some View {
+/// Terimin geçtiği örnek cümle. Kullanıcının yazabileceği cümle kopyalanabilir.
+private struct ExampleSection: View {
+    let title: String
+    let sentence: String
+    let term: Term
+    var copies = false
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Bunlara da bak").font(.lead).accessibilityAddTraits(.isHeader)
-            ForEach(related) { other in
-                NavigationLink(value: other) { TermRow(term: other).padding(.vertical, 10) }
+            SectionHeader(title: title) {
+                if copies { CopyButton(text: sentence) }
+            }
+            Text(sentence.marking(term.name, with: term.level.marker))
+                .font(.copy)
+                .lineSpacing(4)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Palette.surface, in: .rect(cornerRadius: 18))
+        }
+    }
+}
+
+private struct CopyButton: View {
+    let text: String
+    @State private var copied = false
+
+    var body: some View {
+        Button {
+            UIPasteboard.general.string = text
+            withAnimation { copied = true }
+        } label: {
+            Label(copied ? "Kopyalandı" : "Kopyala", systemImage: copied ? "checkmark" : "doc.on.doc")
+                .font(.kodca(.semibold, 15, relativeTo: .subheadline))
+                .foregroundStyle(Palette.paper)
+                .contentTransition(.symbolEffect(.replace))
+                .padding(.horizontal, 14)
+                .frame(minHeight: 36)
+                .background(Palette.ink, in: .capsule)
+                // Görünen düğme ince, dokunma alanı 44 punto.
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(copied ? "Kopyalandı" : "Cümleyi kopyala")
+        .sensoryFeedback(.success, trigger: copied) { _, new in new }
+        .task(id: copied) {
+            guard copied else { return }
+            try? await Task.sleep(for: .seconds(2))
+            withAnimation { copied = false }
+        }
+    }
+}
+
+private struct RelatedSection: View {
+    let terms: [Term]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            SectionHeader(title: "Bunlara da bak")
+            FlowLayout {
+                ForEach(terms) { term in
+                    NavigationLink(value: term) {
+                        Text(term.name)
+                            .font(.kodca(.semibold, 16))
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 6)
+                            .frame(minHeight: 44)
+                            .overlay { RoundedRectangle(cornerRadius: 22).strokeBorder(Palette.line, lineWidth: 1.5) }
+                            .contentShape(.rect(cornerRadius: 22))
+                    }
                     .buttonStyle(.plain)
-                if other != related.last { Divider().overlay(Palette.line) }
+                }
             }
         }
     }
@@ -119,29 +163,52 @@ struct TermSheet: View {
     }
 }
 
-/// Listelerde bir terim. Öğrenilen terimin adı fosforlanır.
+/// Listelerde bir terim. Öğrenilen terimin yanında bunu söyleyen bir etiket durur.
 struct TermRow: View {
     let term: Term
+    /// Aramada okunuş da görünür: "mörc" yazan, neden Merge çıktığını anlasın.
+    var showsSay = false
+    /// `List` oku kendi çizer; düz sayfalarda satır çizer.
+    var showsChevron = false
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let isLearned = model.learner.isLearned(term.id)
-        VStack(alignment: .leading, spacing: 4) {
-            if isLearned {
-                MarkedText(text: term.name, marker: term.level.marker, font: .entry)
-            } else {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(term.name).font(.entry).lineLimit(1).minimumScaleFactor(0.6)
+                if showsSay { Text("/\(term.say)/").font(.label) }
+                Text(term.short)
+                    .font(.small)
+                    .foregroundStyle(Palette.faded)
+                    .multilineTextAlignment(.leading)
+                if isLearned, typeSize.isAccessibilitySize { LearnedBadge() }
             }
-            Text(term.short)
-                .font(.small)
-                .foregroundStyle(Palette.faded)
-                .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if isLearned, !typeSize.isAccessibilitySize { LearnedBadge() }
+            if showsChevron {
+                Image(systemName: "chevron.forward")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Palette.faded)
+            }
         }
         .foregroundStyle(Palette.ink)
-        .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(term.name), \(term.short)")
         .accessibilityValue(isLearned ? "Öğrenildi" : "")
+    }
+}
+
+private struct LearnedBadge: View {
+    var body: some View {
+        Text("Öğrendin")
+            .font(.kodca(.semibold, 13, relativeTo: .footnote))
+            .foregroundStyle(Palette.right)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(Palette.rightFill, in: .capsule)
+            .fixedSize()
     }
 }

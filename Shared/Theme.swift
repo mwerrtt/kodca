@@ -1,19 +1,26 @@
 import KodcaKit
 import SwiftUI
 
-/// Renkler fosforlu kalem takımından gelir: her unvanın kendi kalemi var.
+/// Zemin sade durur, renk yalnızca seviyeyi anlatır: her unvanın kendi rengi var.
 enum Palette {
-    static let paper = adaptive(light: 0xF3F5FA, dark: 0x12152A)
-    static let surface = adaptive(light: 0xFFFFFF, dark: 0x1D2142)
-    static let line = adaptive(light: 0xDDE1EE, dark: 0x31365F)
+    static let paper = adaptive(light: 0xFFFFFF, dark: 0x0F1226)
+    static let surface = adaptive(light: 0xF1F3F9, dark: 0x1D2142)
+    static let line = adaptive(light: 0xE2E5F0, dark: 0x31365F)
     static let ink = adaptive(light: 0x1A1F4B, dark: 0xECEEFA)
     static let faded = adaptive(light: 0x5B6080, dark: 0xA9AECF)
     static let right = adaptive(light: 0x14744D, dark: 0x6FE0AE)
     static let wrong = adaptive(light: 0xBF2C43, dark: 0xFF93A3)
-    /// Fosforlu zeminin üstündeki yazı; koyu temada da koyu kalır.
+    static let rightFill = adaptive(light: 0xD5F5E5, dark: 0x1C4A3C)
+    static let wrongFill = adaptive(light: 0xFDE6EA, dark: 0x4E2234)
+    /// Renkli kartın üstündeki yazı, düğme ve ilerleme çubuğunun zemini.
+    static let inkOnCard = adaptive(light: 0x1A1F4B, dark: 0xF4F5FC)
+    static let cardButton = Color(uiColor: UIColor {
+        UIColor.white.withAlphaComponent($0.userInterfaceStyle == .dark ? 0.12 : 0.5)
+    })
+    /// Parlak seviye renginin üstündeki yazı; koyu temada da koyu kalır.
     static let inkOnMarker = Color(uiColor: UIColor(hex: 0x1A1F4B))
 
-    private static func adaptive(light: UInt32, dark: UInt32) -> Color {
+    static func adaptive(light: UInt32, dark: UInt32) -> Color {
         Color(uiColor: UIColor { UIColor(hex: $0.userInterfaceStyle == .dark ? dark : light) })
     }
 }
@@ -30,6 +37,26 @@ extension UIColor {
 }
 
 extension Level {
+    /// Kartın zemini: açık temada seviyenin rengi, koyu temada onun koyusu.
+    var card: Color {
+        switch self {
+        case .vibecoder: Palette.adaptive(light: 0xFFE14D, dark: 0x463A0E)
+        case .juniorVibecoder: Palette.adaptive(light: 0xFFA6CB, dark: 0x4A2140)
+        case .juniorDeveloper: Palette.adaptive(light: 0x86E6BA, dark: 0x134233)
+        case .developer: Palette.adaptive(light: 0x93CFFF, dark: 0x173B5E)
+        }
+    }
+
+    /// Kartın üstündeki büyük yazı: koyu temada seviyenin parlak rengi.
+    var cardTitle: Color {
+        switch self {
+        case .vibecoder: Palette.adaptive(light: 0x1A1F4B, dark: 0xFFE14D)
+        case .juniorVibecoder: Palette.adaptive(light: 0x1A1F4B, dark: 0xFFA6CB)
+        case .juniorDeveloper: Palette.adaptive(light: 0x1A1F4B, dark: 0x86E6BA)
+        case .developer: Palette.adaptive(light: 0x1A1F4B, dark: 0x93CFFF)
+        }
+    }
+
     var marker: Color {
         switch self {
         case .vibecoder: Color(uiColor: UIColor(hex: 0xFFE14D))
@@ -65,9 +92,9 @@ extension Font {
     // Hesaplanan değerler: "Kalın Metin" uygulama açıkken değişirse yeni yazı kullanılsın.
 
     /// Terimin kendisi.
-    @MainActor static var headword: Font { kodca(.heavy, 40, relativeTo: .largeTitle) }
-    @MainActor static var pageTitle: Font { kodca(.heavy, 30, relativeTo: .largeTitle) }
-    @MainActor static var question: Font { kodca(.heavy, 24, relativeTo: .title2) }
+    @MainActor static var headword: Font { kodca(.heavy, 48, relativeTo: .largeTitle) }
+    @MainActor static var pageTitle: Font { kodca(.heavy, 34, relativeTo: .largeTitle) }
+    @MainActor static var question: Font { kodca(.semibold, 26, relativeTo: .title2) }
     @MainActor static var lead: Font { kodca(.semibold, 20, relativeTo: .title3) }
     @MainActor static var entry: Font { kodca(.semibold, 18, relativeTo: .headline) }
     @MainActor static var strong: Font { kodca(.semibold, 17) }

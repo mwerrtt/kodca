@@ -11,6 +11,8 @@
 	</array>
 	<key>KodcaAppGroup</key>
 	<string>$(KODCA_APP_GROUP)</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Seçtiğin paylaşım görselini Fotoğraflar'a kaydetmek için.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>CFBundleURLTypes</key>

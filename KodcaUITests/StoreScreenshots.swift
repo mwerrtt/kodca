@@ -43,7 +43,7 @@ final class StoreScreenshots: XCTestCase {
         app.openTab("Profil")
         XCTAssert(app.navigationBars["Profil"].waitForExistence(timeout: 3))
         capture("7-profil")
-        app.swipeUp()
+        for _ in 0..<6 where !(app.buttons["privacy"].exists && app.buttons["privacy"].isHittable) { app.swipeUp() }
         app.buttons["privacy"].tap()
         XCTAssert(app.staticTexts["KVKK hakların"].waitForExistence(timeout: 3))
         capture("8-gizlilik")

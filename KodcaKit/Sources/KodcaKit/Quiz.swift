@@ -20,7 +20,7 @@ public struct QuizQuestion: Identifiable, Sendable {
         switch kind {
         case .meaning: "Bu ne demek?"
         case .term: "Hangi terim bu?"
-        case .sentence: "Yapay zekanın cümlesinde boşluğa ne gelir?"
+        case .sentence: "Boşluğa hangisi gelir?"
         }
     }
 

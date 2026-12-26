@@ -33,8 +33,8 @@ struct RootView: View {
         Group {
             if model.learner.surveyDone {
                 TabView {
-                    Tab("Bugün", systemImage: "highlighter") { TodayView() }
-                    Tab("Sözlük", systemImage: "character.book.closed") { GlossaryView() }
+                    Tab("Bugün", systemImage: "calendar") { TodayView() }
+                    Tab("Sözlük", systemImage: "book") { GlossaryView() }
                     Tab("Profil", systemImage: "person") { ProfileView() }
                 }
                 .sheet(item: $model.openedTerm) { TermSheet(term: $0) }
@@ -68,15 +68,18 @@ struct RootView: View {
 
 #if DEBUG
 /// Mağaza görselleri için birkaç haftadır kullanılan bir telefon.
+/// `-demoStreak 40` serinin uzunluğunu, `-demoMissed 1` kaç gündür test çözülmediğini değiştirir.
 private enum Demo {
     static func fill(_ store: LearnerStore) {
         store.eraseAll()
         var learner = Learner(level: .juniorVibecoder, surveyDone: true)
         let glossary = Glossary.shared
         let learned = glossary.terms(at: .vibecoder).prefix(43) + glossary.terms(at: .juniorVibecoder).prefix(23)
-        for daysAgo in (1..<13).reversed() {
+        let missed = UserDefaults.standard.integer(forKey: "demoMissed")
+        let streak = UserDefaults.standard.object(forKey: "demoStreak") == nil ? 12 : UserDefaults.standard.integer(forKey: "demoStreak")
+        for daysAgo in (1 + missed..<1 + missed + max(1, streak)).reversed() {
             let day = Calendar.current.date(byAdding: .day, value: -daysAgo, to: .now) ?? .now
-            if daysAgo == 9 || daysAgo == 1 {
+            if daysAgo == 9 + missed || daysAgo == 1 + missed {
                 learned.forEach { learner.record($0.id, correct: true, now: day) }
             }
             learner.finishQuiz(now: day)

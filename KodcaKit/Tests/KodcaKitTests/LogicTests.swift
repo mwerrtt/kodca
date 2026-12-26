@@ -103,6 +103,34 @@ struct LearnerTests {
         #expect(learner.quizCount == 4)
     }
 
+    @Test("Serinin günleri: ay sınırını geçer, kopunca kalır, yenisi başlayınca değişir")
+    func streakDays() {
+        var learner = Learner()
+        #expect(learner.streakDays(calendar: calendar) == nil)
+        for day in 27...31 { learner.finishQuiz(now: date(day, 23), calendar: calendar) }
+        learner.finishQuiz(now: date(1, 0, month: 4), calendar: calendar)
+        let days = date(27, 0)...date(1, 0, month: 4)
+        #expect(learner.streakDays(calendar: calendar) == days)
+        #expect(learner.currentStreak(now: date(3, month: 4), calendar: calendar) == 0)
+        #expect(learner.streakDays(calendar: calendar) == days)
+        learner.finishQuiz(now: date(3, month: 4), calendar: calendar)
+        #expect(learner.streakDays(calendar: calendar) == date(3, 0, month: 4)...date(3, 0, month: 4))
+    }
+
+    @Test("Takvim: hafta pazartesi başlıyor, ay dışındaki günler boş")
+    func calendarWeeks() {
+        var turkish = Calendar.turkish
+        turkish.timeZone = calendar.timeZone
+        // 1 Mart 2026 pazar.
+        #expect(turkish.week(of: date(1)) == [23, 24, 25, 26, 27, 28].map { date($0, 0, month: 2) } + [date(1, 0)])
+        #expect(turkish.week(of: date(2)).first == date(2, 0))
+        let weeks = turkish.weeks(ofMonth: date(15))
+        #expect(weeks.count == 6)
+        #expect(weeks.allSatisfy { $0.count == 7 })
+        #expect(weeks.first == [nil, nil, nil, nil, nil, nil, date(1, 0)])
+        #expect(weeks.joined().compactMap(\.self) == (1...31).map { date($0, 0) })
+    }
+
     @Test("40 terim öğrenilince unvan bir kez atlıyor")
     func promotion() {
         var learner = Learner()

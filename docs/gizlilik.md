@@ -1,6 +1,6 @@
 # Kodca gizlilik politikası ve KVKK aydınlatma metni
 
-Son güncelleme: 24 Aralık 2026
+Son güncelleme: 25 Aralık 2026
 
 **Kısaca:** Kodca kişisel veri toplamaz. Üyelik, reklam, analiz ve takip yoktur. İlerlemen kendi telefonunda durur, geliştirici onu göremez.
 
@@ -32,6 +32,10 @@ Kullandığın sürümde iCloud'un açık olup olmadığı uygulamada, Profil al
 ## Bildirimler
 
 Günlük hatırlatma kapalı gelir. Sen açarsan iPhone önce iznini sorar. Bildirim telefonun içinde kurulur, günde en fazla bir kez gelir ve yalnızca test çözmeni hatırlatır. Reklam veya kampanya için kullanılmaz. Profil'den ya da iPhone ayarlarından istediğin an kapatabilirsin.
+
+## Paylaştığın görseller
+
+“Unvanını paylaş” ile seçtiğin görsel telefonunda çizilir; üzerinde unvanın, öğrendiğin kelimeler ya da serin yazar, adın yazmaz. Yalnızca senin seçtiğin uygulamaya ya da kişiye gider. Fotoğraflar'a kaydetmek istersen iPhone önce iznini sorar. Bu izin yalnızca fotoğraf ekler, Kodca fotoğraflarını göremez.
 
 ## Uygulama dışına açılan bağlantılar
 

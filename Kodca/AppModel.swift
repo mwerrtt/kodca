@@ -36,6 +36,60 @@ final class AppModel {
     func learned(at level: Level) -> Int { learner.learnedCount(at: level, in: glossary) }
     func needed(at level: Level) -> Int { learner.neededCount(at: level, in: glossary) }
 
+    /// Şu anki unvanda ne kadar yol alındığı, 0 ile 1 arasında.
+    var levelProgress: Double {
+        let needed = needed(at: learner.level)
+        return needed == 0 ? 0 : min(1, Double(learned(at: learner.level)) / Double(needed))
+    }
+
+    /// İlerlemenin düz cümlesi. Bugün, Profil ve test sonucu aynı cümleyi gösterir.
+    var progressLine: String {
+        let level = learner.level
+        let needed = needed(at: level)
+        let left = max(0, needed - learned(at: level))
+        guard let next = level.next else {
+            return left == 0 ? "En üst unvandasın, tekrarlar bilgini taze tutar" : "En üst unvandasın, bu seviyede \(left) kelime kaldı"
+        }
+        return left == 0 ? "\(next.title) olmaya hazırsın, bir test çöz" : "\(next.title) olmana \(left) kelime kaldı"
+    }
+
+    /// Haftalık çizginin altındaki cümle: sıradaki testin seriye ne yapacağı.
+    var streakLine: String {
+        if hasQuizzedToday { return "Yarın da test çözersen serin \(streak + 1) gün olur." }
+        if streak > 0 { return "Bugün test çözersen serin \(streak + 1) gün olur." }
+        return learner.streak > 0
+            ? "Son serin \(learner.streak) gündü. Bugün yenisini başlat."
+            : "Bugün bir test çöz, serin başlasın."
+    }
+
+    var rankSummary: RankSummary {
+        RankSummary(
+            level: learner.level, words: learner.learnedTotal, streak: streak,
+            quizzes: learner.quizCount, bestTopic: bestTopic?.title
+        )
+    }
+
+    /// Paylaşılan görsellerin verisi.
+    var shareContent: ShareContent {
+        let learned = glossary.terms.filter { learner.isLearned($0.id) }.sorted { $0.level > $1.level }
+        // Herkesin duyduğu bir terim varsa sohbet onunla kurulur.
+        let quote = ["commit", "deploy", "branch", "api"].compactMap(glossary.term).first { learner.isLearned($0.id) }
+        return ShareContent(
+            summary: rankSummary, total: glossary.terms.count, words: learned, quote: quote ?? learned.first ?? glossary.term("commit"),
+            streakDays: learner.streakDays(calendar: .turkish), today: Calendar.turkish.startOfDay(for: now)
+        )
+    }
+
+    /// Kelimelerinin en büyük bölümü öğrenilmiş konu. Çok küçük konular tek kelimeyle öne geçmesin.
+    private var bestTopic: KodcaKit.Category? {
+        Dictionary(grouping: glossary.terms, by: \.category)
+            .filter { $0.value.count >= 10 }
+            .map { (topic: $0.key, share: Double($0.value.count { learner.isLearned($0.id) }) / Double($0.value.count)) }
+            .filter { $0.share > 0 }
+            .max { ($0.share, $1.topic.title) < ($1.share, $0.topic.title) }?
+            .topic
+    }
+
     /// Uygulama öne gelince: widget'ta kelime atlanmış ya da gün değişmiş olabilir.
     func refresh() {
         now = .now
@@ -66,7 +120,7 @@ final class AppModel {
     /// Kullanıcının bütün kayıtlarını siler; uygulama ilk açılış haline döner.
     func eraseEverything() {
         store.eraseAll()
-        Reminder.cancel()
+        Reminder.reset()
         learner = store.load()
         savedIDs = []
         refresh()
