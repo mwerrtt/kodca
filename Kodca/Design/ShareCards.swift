@@ -99,7 +99,7 @@ private struct MarkerCard: View {
     }
 }
 
-/// Dört unvan basamak basamak: geçilenler altta dolu renkte, şu anki büyük, sıradakiler üstte soluk.
+/// Unvanlar basamak basamak: geçilenler altta dolu renkte, şu anki büyük, sıradakiler üstte soluk.
 private struct PosterCard: View {
     let summary: RankSummary
     let total: Int
@@ -139,7 +139,7 @@ private struct PosterCard: View {
                 .padding(.vertical, -6)
                 Text("yazılım kelimesi öğrendim").font(.kodca(.semibold, 20))
             } else {
-                Text("Yazılımın dilini\nöğrenmeye başladım").font(.kodca(.semibold, 23)).tracking(-0.4)
+                Text("Yazılımın dilini öğreniyorum").font(.kodca(.semibold, 20))
                 Text("Hedefim \(total) kelime").font(.kodca(.medium, 17)).padding(.top, 4)
             }
         }
@@ -158,7 +158,7 @@ private struct PosterCard: View {
             if isDone { Image(systemName: "checkmark").font(.system(size: 17, weight: .bold)) }
         }
         .padding(.horizontal, ShareStyle.margin)
-        .frame(height: 50)
+        .frame(height: 42)
         .foregroundStyle(isDone ? Palette.inkOnMarker : level.marker.opacity(0.7))
         .background(isDone ? level.marker : .clear)
     }
@@ -424,7 +424,8 @@ private extension Level {
         case .vibecoder: "ilki"
         case .juniorVibecoder: "ikincisi"
         case .juniorDeveloper: "üçüncüsü"
-        case .developer: "en üstü"
+        case .developer: "dördüncüsü"
+        case .seniorDeveloper: "en üstü"
         }
         return "\(Level.allCases.count) unvanın \(order)"
     }

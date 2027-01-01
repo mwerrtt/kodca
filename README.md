@@ -4,7 +4,7 @@
 
 **Yapay zekan “commit atıp deploy edeyim mi?” diyor. Tamam demeden önce ne dediğini anla.**
 
-Kod yazmayı yapay zekayla öğrenenler için 327 terimlik Türkçe yazılım sözlüğü ve iPhone widget'ı.
+Kod yazmayı yapay zekayla öğrenenler için 400 terimlik Türkçe yazılım sözlüğü ve iPhone widget'ı.
 
 [![Test](https://github.com/mwerrtt/kodca/actions/workflows/test.yml/badge.svg)](https://github.com/mwerrtt/kodca/actions/workflows/test.yml)
 ![iOS 18+](https://img.shields.io/badge/iOS-18%2B-1A1F4B)
@@ -33,9 +33,9 @@ Sözlük yalnızca kod kelimelerinden ibaret değil. 15 konu var: temel kavramla
 
 ## Nasıl çalışıyor?
 
-**1. Altı soruluk anket seviyeni bulur.** İkisi alışkanlığını, dördü bilgini ölçer. Sadece “kodu ben yazıyorum” demekle üst unvana çıkılmaz.
+**1. Dokuz soruluk test seviyeni bulur.** Üçü deneyimini sorar, altısı bilgini ölçer. Bildikçe zor, bilemedikçe kolay soru gelir; unvanın ikisine birlikte bakılarak çıkar. Sonuca katılmazsan unvanını kendin seçebilirsin.
 
-**2. Kelimeler seviyene göre gelir.** Dört unvan, her birinde 80 kadar terim:
+**2. Kelimeler seviyene göre gelir.** Beş unvan, her birinde 70-85 terim:
 
 | Unvan | Neler öğrenirsin? |
 |---|---|
@@ -43,6 +43,7 @@ Sözlük yalnızca kod kelimelerinden ibaret değil. 15 konu var: temel kavramla
 | **Junior Vibecoder** | branch, merge conflict, component, state, endpoint… |
 | **Junior Developer** | CORS, JWT, migration, webhook, CI/CD, MCP… |
 | **Developer** | race condition, idempotency, N+1, SQL injection, RAG… |
+| **Senior Developer** | trade-off, saga, cache stampede, SLO, threat modeling… |
 
 **3. Widget günde altı kez değişir.** 4 saatte bir yeni terim gelir. Beklemek istemezsen widget'taki oka bas, uygulama açılmadan sıradaki kelimeye geçer. Kelimeye dokunursan tam açıklaması açılır.
 
@@ -111,10 +112,10 @@ Testler şu kuralları senin yerine denetler:
 ## Geliştirme
 
 ```
-Kodca/          SwiftUI uygulaması: anket, bugün, sözlük, test, profil
+Kodca/          SwiftUI uygulaması: seviye testi, bugün, sözlük, test, profil
 KodcaWidget/    Ana ekran ve kilit ekranı widget'ı
 Shared/         İkisinin ortak renkleri, yazı tipi ve gizlilik bildirimi
-KodcaKit/       Terimler, veritabanı, anket, test ve seviye mantığı (arayüzden bağımsız)
+KodcaKit/       Terimler, veritabanı, seviye testi, günlük test ve seviye mantığı (arayüzden bağımsız)
 Config/         Uygulama kimliği, izinler ve iCloud ayarı
 KodcaUITests/   İlk açılıştan teste kadar uçtan uca arayüz testleri
 ```

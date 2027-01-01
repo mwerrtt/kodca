@@ -72,7 +72,7 @@ private struct RankNumber: View {
     }
 }
 
-/// Dört unvan yukarıdan aşağı: geçilenler dolu, şu anki öğrenildikçe dolar.
+/// Unvanlar yukarıdan aşağı: geçilenler dolu, şu anki öğrenildikçe dolar.
 struct RankPath: View {
     @Environment(AppModel.self) private var model
 

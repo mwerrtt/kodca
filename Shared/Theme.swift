@@ -44,6 +44,7 @@ extension Level {
         case .juniorVibecoder: Palette.adaptive(light: 0xFFA6CB, dark: 0x4A2140)
         case .juniorDeveloper: Palette.adaptive(light: 0x86E6BA, dark: 0x134233)
         case .developer: Palette.adaptive(light: 0x93CFFF, dark: 0x173B5E)
+        case .seniorDeveloper: Palette.adaptive(light: 0xC9B6FF, dark: 0x382A66)
         }
     }
 
@@ -54,6 +55,7 @@ extension Level {
         case .juniorVibecoder: Palette.adaptive(light: 0x1A1F4B, dark: 0xFFA6CB)
         case .juniorDeveloper: Palette.adaptive(light: 0x1A1F4B, dark: 0x86E6BA)
         case .developer: Palette.adaptive(light: 0x1A1F4B, dark: 0x93CFFF)
+        case .seniorDeveloper: Palette.adaptive(light: 0x1A1F4B, dark: 0xC9B6FF)
         }
     }
 
@@ -63,6 +65,7 @@ extension Level {
         case .juniorVibecoder: Color(uiColor: UIColor(hex: 0xFFA6CB))
         case .juniorDeveloper: Color(uiColor: UIColor(hex: 0x86E6BA))
         case .developer: Color(uiColor: UIColor(hex: 0x93CFFF))
+        case .seniorDeveloper: Color(uiColor: UIColor(hex: 0xC9B6FF))
         }
     }
 }

@@ -33,6 +33,10 @@ struct QuizView: View {
             .transition(.step(forward: true, reduceMotion: reduceMotion))
         }
         .foregroundStyle(Palette.ink)
+        .task {
+            QuizSound.prepare()
+            QuizSound.play(.tap)
+        }
         .sheet(item: $openedTerm) { TermSheet(term: $0) }
         .sheet(isPresented: $showsStreak) { StreakSheet() }
     }
@@ -43,7 +47,7 @@ struct QuizView: View {
         VStack(spacing: 0) {
             VStack(spacing: 4) {
                 HStack(spacing: 12) {
-                    Button { dismiss() } label: {
+                    Button(action: leave) {
                         Label("Bırak", systemImage: "xmark")
                             .font(.strong)
                             .frame(minHeight: 44)
@@ -77,6 +81,7 @@ struct QuizView: View {
                                 letter: letter, showsResult: true
                             ) {
                                 guard picked == nil else { return }
+                                QuizSound.play(question.isCorrect(option) ? .right : .wrong)
                                 if learnedBefore == nil { learnedBefore = model.learner.learnedTotal }
                                 withAnimation(.snappy(duration: 0.25)) { picked = option }
                                 model.answer(question, with: option)
@@ -173,7 +178,13 @@ struct QuizView: View {
         }
     }
 
+    private func leave() {
+        QuizSound.play(.tap)
+        dismiss()
+    }
+
     private func advance() {
+        QuizSound.play(index + 1 < questions.count ? .tap : .finish)
         withAnimation(.snappy(duration: 0.3)) {
             picked = nil
             if index + 1 < questions.count {
@@ -188,6 +199,7 @@ struct QuizView: View {
 
     /// Aynı ekranda yeni bir teste başlar.
     private func restart() {
+        QuizSound.play(.tap)
         withAnimation(.snappy(duration: 0.3)) {
             questions = model.makeQuiz()
             index = 0
@@ -231,7 +243,7 @@ struct QuizView: View {
                 }
             }
         } footer: {
-            Button("Bitir") { dismiss() }
+            Button("Bitir", action: leave)
                 .buttonStyle(.ink)
                 .accessibilityIdentifier("quiz-done")
             Button("Bir test daha çöz", action: restart).buttonStyle(.secondary)

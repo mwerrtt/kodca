@@ -66,6 +66,7 @@ public struct Glossary: Sendable {
         case .juniorVibecoder: "terms-1-junior-vibecoder"
         case .juniorDeveloper: "terms-2-junior-developer"
         case .developer: "terms-3-developer"
+        case .seniorDeveloper: "terms-4-senior-developer"
         }
     }
 

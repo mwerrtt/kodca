@@ -96,12 +96,16 @@ final class AppModel {
         word = store.currentWord(at: now)
     }
 
+    /// Hatırlatma günlerini son teste göre yeniden kurar.
+    func updateReminder() { Reminder.update(for: learner) }
+
     /// Başka cihazdan iCloud ile değişiklik geldi. Test ortasında ekranı değiştirme.
     func reloadFromDatabase() {
         guard cover == nil else { return }
         learner = store.load()
         savedIDs = store.savedIDs()
         refresh()
+        updateReminder()
     }
 
     // MARK: - Kaydedilenler
@@ -154,6 +158,7 @@ final class AppModel {
         learner.finishQuiz()
         let promoted = learner.promoteIfReady(in: glossary)
         save()
+        updateReminder()
         reloadWidgets()
         return promoted
     }
