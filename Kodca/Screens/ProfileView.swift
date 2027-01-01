@@ -5,6 +5,7 @@ struct ProfileView: View {
     @Environment(AppModel.self) private var model
     @State private var isConfirmingErase = false
     @State private var isSharing = false
+    @State private var isPickingLevel = false
 
     var body: some View {
         NavigationStack {
@@ -29,8 +30,10 @@ struct ProfileView: View {
                 } header: {
                     header("Unvan yolun")
                 } footer: {
-                    note("Bir sonraki unvan için o seviyeden \(Learner.promotionGoal) kelime öğrenmen yeter.")
-                        .padding(.leading, -16)
+                    if model.learner.level.next != nil {
+                        note("Bir sonraki unvan için o seviyeden \(Learner.promotionGoal) kelime öğrenmen yeter.")
+                            .padding(.leading, -16)
+                    }
                 }
                 Group {
                     Section {
@@ -39,13 +42,17 @@ struct ProfileView: View {
                             SettingLabel(title: "Ana ekrana widget ekle", symbol: "square.grid.2x2.fill", tint: Level.juniorDeveloper.marker)
                         }
                         Button { model.cover = .survey } label: {
-                            SettingLabel(title: "Anketi yeniden çöz", symbol: "arrow.counterclockwise", tint: Level.developer.marker)
+                            SettingLabel(title: "Seviye testini yeniden çöz", symbol: "arrow.counterclockwise", tint: Level.developer.marker)
                         }
                         .accessibilityIdentifier("retake-survey")
+                        Button { isPickingLevel = true } label: {
+                            SettingLabel(title: "Unvanını kendin seç", symbol: "slider.horizontal.3", tint: Level.seniorDeveloper.marker)
+                        }
+                        .accessibilityIdentifier("choose-level")
                     } header: {
                         header("Ayarlar")
                     } footer: {
-                        note("Hatırlatma günde bir kez, yalnızca test için gelir. Anket yalnızca unvanını değiştirir, öğrendiğin kelimeler silinmez.")
+                        note("Hatırlatma günde bir kez gelir; o gün test çözdüysen gelmez. Unvanın değişince öğrendiğin kelimeler silinmez.")
                     }
                     Section {
                         Link(destination: Links.support) {
@@ -86,6 +93,9 @@ struct ProfileView: View {
             .navigationTitle("Profil")
             .toolbarTitleDisplayMode(.inlineLarge)
             .sheet(isPresented: $isSharing) { SharePicker(content: model.shareContent) }
+            .sheet(isPresented: $isPickingLevel) {
+                LevelPicker(current: model.learner.level) { model.finishSurvey(level: $0) }
+            }
             .alert("Bütün verilerin silinsin mi?", isPresented: $isConfirmingErase) {
                 Button("Sil", role: .destructive) { model.eraseEverything() }
                 Button("Vazgeç", role: .cancel) {}

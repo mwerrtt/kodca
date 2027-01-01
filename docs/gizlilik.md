@@ -17,7 +17,7 @@ Kodca'yı [mwerrtt](https://github.com/mwerrtt) geliştiriyor. Bu metin, 6698 sa
 | Widget'ta kaç kez ileri bastığın | Sıradaki kelimeyi göstermek | Telefonundaki ayarlar |
 | Hatırlatma açık mı, saat kaçta | Bildirimi doğru saatte göstermek | Telefonundaki ayarlar |
 
-Bu bilgileri uygulamayı kullanırken sen oluşturursun. Ad, e-posta, telefon numarası, konum, rehber, reklam kimliği gibi bilgiler istenmez. Anket cevapların saklanmaz, yalnızca çıkan unvan kalır. Sözlükte aradıkların kaydedilmez.
+Bu bilgileri uygulamayı kullanırken sen oluşturursun. Ad, e-posta, telefon numarası, konum, rehber, reklam kimliği gibi bilgiler istenmez. Seviye testindeki cevapların saklanmaz, yalnızca çıkan unvan kalır. Sözlükte aradıkların kaydedilmez.
 
 Telefonunu iCloud'a ya da bilgisayarına yedekliyorsan bu kayıtlar kendi yedeğinde de bulunur.
 

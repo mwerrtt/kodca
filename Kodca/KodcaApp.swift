@@ -61,7 +61,9 @@ struct RootView: View {
             if cover == nil, AppModel.syncsWithICloud { model.reloadFromDatabase() }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { model.refresh() }
+            guard phase == .active else { return }
+            model.refresh()
+            model.updateReminder()
         }
     }
 }

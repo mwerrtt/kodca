@@ -6,6 +6,7 @@ public enum Level: Int, Codable, CaseIterable, Comparable, Identifiable, Sendabl
     case juniorVibecoder
     case juniorDeveloper
     case developer
+    case seniorDeveloper
 
     public var id: Int { rawValue }
 
@@ -15,6 +16,7 @@ public enum Level: Int, Codable, CaseIterable, Comparable, Identifiable, Sendabl
         case .juniorVibecoder: "Junior Vibecoder"
         case .juniorDeveloper: "Junior Developer"
         case .developer: "Developer"
+        case .seniorDeveloper: "Senior Developer"
         }
     }
 
@@ -28,6 +30,8 @@ public enum Level: Int, Codable, CaseIterable, Comparable, Identifiable, Sendabl
             "Artık sadece vibe değil. Güvenlik, veri ve yayına alma konularına giriyorsun."
         case .developer:
             "Vibe kısmı geride kaldı. Sistemlerin neden bozulduğunu konuşma zamanı."
+        case .seniorDeveloper:
+            "Kodu yazmak işin kolay yanı. Sen neyi, neden ve hangi bedelle seçtiğini anlatabiliyorsun."
         }
     }
 

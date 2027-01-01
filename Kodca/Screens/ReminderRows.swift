@@ -3,6 +3,7 @@ import SwiftUI
 
 /// Günlük hatırlatma düğmesi ve açıkken saati. Profil'de ve seri sayfasında aynı satırlar durur.
 struct ReminderRows: View {
+    @Environment(AppModel.self) private var model
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(Reminder.onKey) private var reminderOn = false
@@ -50,12 +51,12 @@ struct ReminderRows: View {
 
     private func schedule() {
         Task {
-            if await !Reminder.schedule(hour: reminderMinutes / 60, minute: reminderMinutes % 60) {
+            if await Reminder.requestPermission() {
+                // İzin beklenirken kapatıldıysa bir şey kurmaz.
+                model.updateReminder()
+            } else {
                 reminderOn = false
                 isPermissionDenied = true
-            } else if !reminderOn {
-                // İzin beklenirken kapatıldıysa kurulan bildirim geride kalmasın.
-                Reminder.cancel()
             }
         }
     }

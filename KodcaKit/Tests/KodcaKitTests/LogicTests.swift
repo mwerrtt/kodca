@@ -13,39 +13,108 @@ private func date(_ day: Int, _ hour: Int = 10, month: Int = 3) -> Date {
     calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: hour))!
 }
 
-@Suite("Anket")
+@Suite("Giriş testi")
 struct SurveyTests {
-    private func answers(_ pick: (Survey.Question) -> Int) -> [Int: Int] {
-        Dictionary(uniqueKeysWithValues: Survey.questions.map { ($0.id, pick($0)) })
+    /// Geçmiş sorularına `background`, bilgi sorularına `knows` ile cevap verir. Bilmediğinde "Bilmiyorum" der.
+    private func solve(_ background: [Int], seed: UInt64 = 1, knows: (Level) -> Bool) -> Survey {
+        var rng = SeededGenerator(seed: seed)
+        var survey = Survey()
+        while !survey.isFinished {
+            let index = survey.picks.count
+            let question = survey.questions[index]
+            switch question.kind {
+            case .background: survey.answer(background[index], at: index, using: &rng)
+            case .knowledge(let level, let right):
+                survey.answer(knows(level) ? right : question.options.count - 1, at: index, using: &rng)
+            }
+        }
+        return survey
     }
 
-    private func best(_ question: Survey.Question) -> Int {
-        question.options.indices.max { question.options[$0].points < question.options[$1].points }!
-    }
+    private let beginner = [0, 0, 0]
+    private let veteran = [4, 3, 4]
 
-    @Test("Hiç bilmeyen Vibecoder, hepsini bilen Developer")
+    @Test("Hiç bilmeyen Vibecoder, her şeyi bilen usta Senior Developer")
     func extremes() {
-        #expect(Survey.level(for: [:]) == .vibecoder)
-        #expect(Survey.level(for: answers { q in q.options.firstIndex { $0.points == 0 }! }) == .vibecoder)
-        #expect(Survey.level(for: answers(best)) == .developer)
+        #expect(solve(beginner) { _ in false }.level == .vibecoder)
+        #expect(solve(veteran) { _ in true }.level == .seniorDeveloper)
     }
 
-    @Test("Bilgi sorularını bilmeden sadece iddiayla Junior Vibecoder geçilemiyor")
-    func claimsAreNotEnough() {
-        #expect(Survey.level(for: [0: 3, 1: 3]) == .juniorVibecoder)
+    @Test("Yıllardır işi bu olana, sorular alanından gelmese de Junior denmiyor", arguments: 1...20)
+    func veteransAreNotJuniors(seed: UInt64) {
+        #expect(solve(veteran, seed: seed) { _ in false }.level == .developer)
+        #expect(solve([3, 3, 1], seed: seed) { $0 < .developer }.level >= .developer)
     }
 
-    @Test("Her unvana ulaşılabiliyor ve puan arttıkça seviye düşmüyor")
-    func monotonic() {
-        let top = Survey.questions.map { $0.options.map(\.points).max()! }.reduce(0, +)
-        let levels = (0...top).map(Survey.level(forScore:))
-        #expect(Set(levels) == Set(Level.allCases))
-        #expect(levels == levels.sorted())
+    @Test("Usta bir soruda dalsa da Senior Developer kalıyor")
+    func oneSlip() {
+        for slip in 0..<Survey.knowledgeCount {
+            var asked = -1
+            let survey = solve(veteran) { _ in asked += 1; return asked != slip }
+            #expect(survey.rightCount == Survey.knowledgeCount - 1)
+            #expect(survey.level == .seniorDeveloper, "\(slip + 1). soru")
+        }
     }
 
-    @Test("Geçersiz şık puan vermiyor")
+    @Test("Deneyimsiz ama bilen biri yukarı çıkabiliyor, deneyim söylemek tek başına Senior yapmıyor")
+    func knowledgeAndExperience() {
+        #expect(solve(beginner) { _ in true }.level >= .developer)
+        #expect(solve(veteran) { _ in false }.level < .seniorDeveloper)
+    }
+
+    @Test("Bildikçe zor, bilemedikçe kolay soru geliyor")
+    func adapts() {
+        let hard = solve([1, 1, 1]) { _ in true }.questions.compactMap(\.level)
+        let easy = solve([1, 1, 1]) { _ in false }.questions.compactMap(\.level)
+        #expect(hard == hard.sorted())
+        #expect(hard.last! > easy.last!)
+    }
+
+    @Test("Her unvana ulaşılabiliyor", arguments: Level.allCases)
+    func reachable(level: Level) {
+        let background = [[0, 0, 0], [1, 1, 1], [2, 2, 2], [3, 3, 3], [4, 3, 4]][level.rawValue]
+        #expect(solve(background) { $0 <= level }.level == level)
+    }
+
+    @Test("Aynı soru iki kez gelmiyor, uzunluk sabit", arguments: 1...20)
+    func noRepeats(seed: UInt64) {
+        let survey = solve([2, 2, 2], seed: seed) { _ in seed.isMultiple(of: 2) }
+        #expect(survey.questions.count == Survey.length)
+        #expect(Set(survey.questions.map(\.id)).count == Survey.length)
+    }
+
+    @Test("Geri dönüp cevabını değiştirince sonraki sorular yenileniyor, aynı cevapta duruyor")
+    func goingBack() {
+        var survey = solve(beginner) { _ in false }
+        let before = survey.questions
+        survey.answer(survey.picks[1], at: 1)
+        #expect(survey.questions == before)
+        #expect(survey.isFinished)
+        survey.answer(3, at: 1)
+        #expect(survey.picks == [0, 3])
+        #expect(survey.questions.count == 3)
+    }
+
+    @Test("Geçersiz cevap yok sayılıyor")
     func invalidPick() {
-        #expect(Survey.level(for: [0: 99, 1: -1]) == .vibecoder)
+        var survey = Survey()
+        survey.answer(99, at: 0)
+        survey.answer(-1, at: 0)
+        survey.answer(0, at: 5)
+        #expect(survey.picks.isEmpty)
+        #expect(survey.questions.count == 1)
+    }
+
+    @Test("Bilgi soruları eksiksiz")
+    func items() {
+        #expect(Set(Survey.items.map(\.text)).count == Survey.items.count)
+        for item in Survey.items {
+            #expect(item.answers.count == 3 && Set(item.answers).count == 3, "\(item.text)")
+        }
+        // Yeniden çözen farklı sorular görsün: her zorlukta sorulanın en az iki katı.
+        for level in Level.allCases.dropFirst() {
+            #expect(Survey.items.count { $0.level == level } >= Survey.perLevel * 2, "\(level.title)")
+        }
     }
 }
 
@@ -117,6 +186,28 @@ struct LearnerTests {
         #expect(learner.streakDays(calendar: calendar) == date(3, 0, month: 4)...date(3, 0, month: 4))
     }
 
+    @Test("Hatırlatma: çözülen gün ve geçmiş saat atlanır, seri cümlesi yalnız seri varken gelir")
+    func reminders() {
+        var learner = Learner()
+        func plan(_ now: Date) -> [ReminderSlot] {
+            learner.reminders(hour: 20, minute: 30, now: now, calendar: calendar)
+        }
+        func at(_ day: Int) -> Date { date(day, 20).addingTimeInterval(30 * 60) }
+
+        // Hiç test yok: bugünden başlar, seriden söz etmez.
+        #expect(plan(date(1)).map(\.date) == (1...14).map(at))
+        #expect(plan(date(1)).allSatisfy { !$0.keepsStreak })
+        // Saat geçtiyse ya da tam o andaysa yarından başlar.
+        #expect(plan(at(1)).map(\.date) == (2...15).map(at))
+
+        learner.finishQuiz(now: date(1), calendar: calendar)
+        #expect(plan(date(1, 11)).map(\.date) == (2...15).map(at))
+        // Yarın seri hâlâ kurtarılabilir, ertesi gün kopmuştur.
+        #expect(plan(date(1, 11)).map(\.keepsStreak) == [true] + Array(repeating: false, count: 13))
+        #expect(plan(date(2, 0)).first == ReminderSlot(date: at(2), keepsStreak: true))
+        #expect(plan(date(3, 0)).first == ReminderSlot(date: at(3), keepsStreak: false))
+    }
+
     @Test("Takvim: hafta pazartesi başlıyor, ay dışındaki günler boş")
     func calendarWeeks() {
         var turkish = Calendar.turkish
@@ -149,9 +240,9 @@ struct LearnerTests {
         #expect(learner.promoteIfReady(in: glossary) == nil)
     }
 
-    @Test("Developer son unvan")
+    @Test("Senior Developer son unvan")
     func lastLevel() {
-        var learner = Learner(level: .developer)
+        var learner = Learner(level: .seniorDeveloper)
         for term in glossary.terms {
             learner.record(term.id, correct: true, now: date(1), calendar: calendar)
             learner.record(term.id, correct: true, now: date(2), calendar: calendar)

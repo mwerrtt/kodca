@@ -1,73 +1,140 @@
 import Foundation
 
-/// Başlangıç seviyesini bulan kısa anket: iki alışkanlık sorusu, dört mini bilgi sorusu.
-/// Alışkanlık soruları tek başına en fazla Junior Vibecoder'a çıkarır; üstü için bilgi gerekir.
-public enum Survey {
-    public struct Option: Sendable, Hashable {
+/// Giriş testi: üç soru kişinin geçmişini sorar, altı soru bilgisini ölçer.
+/// Geçmiş, hangi zorluktan başlanacağını ve ilk tahmini belirler; her bilgi cevabı bu tahmini düzeltir.
+/// Bildikçe zor, bilemedikçe kolay soru gelir.
+public struct Survey: Sendable {
+    public struct Question: Sendable, Identifiable, Equatable {
+        enum Kind: Sendable, Equatable {
+            case background(points: [Double])
+            case knowledge(Level, right: Int)
+        }
+
+        public let id: String
         public let text: String
-        public let points: Int
+        public let options: [String]
+        let kind: Kind
+
+        var level: Level? { if case .knowledge(let level, _) = kind { level } else { nil } }
     }
 
-    public struct Question: Sendable, Identifiable {
-        public let id: Int
-        public let text: String
-        public let options: [Option]
+    public static let knowledgeCount = 6
+    public static var backgroundCount: Int { background.count }
+    public static var length: Int { backgroundCount + knowledgeCount }
+    public static let unknown = "Bilmiyorum"
+    /// Aynı zorluktan en fazla bu kadar soru gelir; unvan tek konuya bağlı kalmasın.
+    static let perLevel = 3
+
+    /// Şimdiye kadar sorulanlar. Sonuncusu henüz cevaplanmamış olabilir.
+    public private(set) var questions: [Question]
+    public private(set) var picks: [Int] = []
+
+    public init() {
+        questions = [Self.backgroundQuestion(0)]
     }
 
-    public static let questions: [Question] = [
-        Question(id: 0, text: "Projelerinde kodu kim yazıyor?", options: [
-            Option(text: "Yapay zeka yazıyor, ben çalışıyor mu diye bakıyorum", points: 0),
-            Option(text: "Yapay zeka yazıyor, ben okuyup düzeltiyorum", points: 1),
-            Option(text: "Yarı yarıya", points: 2),
-            Option(text: "Çoğunu ben yazıyorum", points: 3),
-        ]),
-        Question(id: 1, text: "Ekranda kırmızı bir hata çıktı. İlk ne yaparsın?", options: [
-            Option(text: "Kopyalayıp yapay zekaya yapıştırırım", points: 0),
-            Option(text: "Önce mesajı okuyup anlamaya çalışırım", points: 1),
-            Option(text: "Hatanın geldiği dosyayı ve satırı bulurum", points: 2),
-            Option(text: "Hatayı tekrar oluşturup adım adım incelerim", points: 3),
-        ]),
-        Question(id: 2, text: "Yapay zeka “commit atayım mı?” diye sordu. Ne yapmak istiyor?", options: [
-            Option(text: "Siteyi internette yayınlamak", points: 0),
-            Option(text: "Kodun bu halini kaydetmek", points: 2),
-            Option(text: "Kodu silip baştan yazmak", points: 0),
-            Option(text: "Bilmiyorum", points: 0),
-        ]),
-        Question(id: 3, text: "Gizli bir API anahtarın var. Nereye koyarsın?", options: [
-            Option(text: "Kodun en üstüne, kolay bulunsun", points: 0),
-            Option(text: "README dosyasına", points: 0),
-            Option(text: ".env dosyasına, GitHub'a göndermeden", points: 2),
-            Option(text: "Bilmiyorum", points: 0),
-        ]),
-        Question(id: 4, text: "Sunucu 500 hatası verdi. Sorun büyük ihtimalle nerede?", options: [
-            Option(text: "Sunucu tarafındaki kodda", points: 2),
-            Option(text: "Benim internetimde", points: 0),
-            Option(text: "Sayfanın adresini yanlış yazdım", points: 0),
-            Option(text: "Bilmiyorum", points: 0),
-        ]),
-        Question(id: 5, text: "Bir milyon kayıtlı tabloda e-posta araması çok yavaş. İlk ne denersin?", options: [
-            Option(text: "Daha güçlü bir sunucu alırım", points: 1),
-            Option(text: "Kayıtların yarısını silerim", points: 0),
-            Option(text: "E-posta kolonuna index eklerim", points: 3),
-            Option(text: "Bilmiyorum", points: 0),
-        ]),
-    ]
+    public var isFinished: Bool { picks.count == Self.length }
 
-    public static func level(forScore score: Int) -> Level {
-        switch score {
-        case ..<4: .vibecoder
-        case 4..<8: .juniorVibecoder
-        case 8..<12: .juniorDeveloper
-        default: .developer
+    /// Bilgi sorularından kaçının doğru bilindiği.
+    public var rightCount: Int { knowledge.count(where: \.isRight) }
+
+    /// Geri dönüp cevabını değiştirenin sonraki soruları yeniden seçilir.
+    public mutating func answer(_ pick: Int, at index: Int, using rng: inout some RandomNumberGenerator) {
+        guard index <= picks.count, index < questions.count, questions[index].options.indices.contains(pick) else { return }
+        if index < picks.count {
+            guard picks[index] != pick else { return }
+            picks.removeSubrange(index...)
+            questions.removeSubrange((index + 1)...)
+        }
+        picks.append(pick)
+        guard !isFinished else { return }
+        questions.append(
+            picks.count < Self.backgroundCount ? Self.backgroundQuestion(picks.count) : nextKnowledgeQuestion(using: &rng)
+        )
+    }
+
+    public mutating func answer(_ pick: Int, at index: Int) {
+        var rng = SystemRandomNumberGenerator()
+        answer(pick, at: index, using: &rng)
+    }
+
+    // MARK: - Unvan
+
+    /// Olasılığın ortasına düşen unvan. Tek bir dalgınlık ya da şans sonucu uçuramaz.
+    public var level: Level {
+        var sum = 0.0
+        let measured = zip(Level.allCases, beliefs).first { sum += $0.1; return sum >= 0.5 }?.0 ?? .seniorDeveloper
+        return isProfessional ? max(measured, .developer) : measured
+    }
+
+    /// Dört yıldan uzun süredir işi bu olan. Sorular kendi alanından gelmese de "Junior" denmez.
+    private var isProfessional: Bool {
+        guard picks.count >= 2 else { return false }
+        return (0..<2).allSatisfy { index in
+            if case .background(let points) = questions[index].kind { points[picks[index]] >= 3 } else { false }
         }
     }
 
-    /// `answers`: soru kimliği → seçilen şık sırası. Eksik cevap 0 puandır.
-    public static func level(for answers: [Int: Int]) -> Level {
-        let score = questions.reduce(0) { sum, question in
-            guard let pick = answers[question.id], question.options.indices.contains(pick) else { return sum }
-            return sum + question.options[pick].points
+    /// Kişinin her unvanda olma olasılığı; toplamı 1.
+    var beliefs: [Double] {
+        let points = zip(questions, picks).compactMap { question, pick -> Double? in
+            if case .background(let points) = question.kind { points[pick] } else { nil }
         }
-        return level(forScore: score)
+        let center = points.isEmpty ? 1.5 : points.reduce(0, +) / Double(points.count)
+        let shares = Level.allCases.map { level in
+            let distance = Double(level.rawValue) - center
+            return knowledge.reduce(exp(-distance * distance / 3)) { share, answer in
+                let chance = Self.chance(of: level, knowing: answer.level)
+                return share * (answer.isRight ? chance : 1 - chance)
+            }
+        }
+        let total = shares.reduce(0, +)
+        return shares.map { $0 / total }
+    }
+
+    /// `level` unvanındaki birinin `question` zorluğundaki soruyu bilme olasılığı.
+    static func chance(of level: Level, knowing question: Level) -> Double {
+        switch level.rawValue - question.rawValue {
+        case 1...: 0.95
+        case 0: 0.82
+        case -1: 0.4
+        default: 0.2
+        }
+    }
+
+    private var knowledge: [(level: Level, isRight: Bool)] {
+        zip(questions, picks).compactMap { question, pick in
+            if case .knowledge(let level, let right) = question.kind { (level, pick == right) } else { nil }
+        }
+    }
+
+    // MARK: - Soru seçme
+
+    private static func backgroundQuestion(_ index: Int) -> Question {
+        let source = background[index]
+        return Question(
+            id: source.id, text: source.text, options: source.options.map(\.text),
+            kind: .background(points: source.options.map(\.points))
+        )
+    }
+
+    /// Bilip bilmeyeceği en belirsiz zorluk seçilir: cevabı en çok şey söyleyen soru odur.
+    private func nextKnowledgeQuestion(using rng: inout some RandomNumberGenerator) -> Question {
+        let shares = beliefs
+        let level = Set(Self.items.map(\.level)).sorted()
+            .filter { level in questions.count { $0.level == level } < Self.perLevel }
+            .min { uncertainty(of: $0, shares) < uncertainty(of: $1, shares) }!
+        let asked = Set(questions.map(\.id))
+        let item = Self.items.filter { $0.level == level && !asked.contains($0.text) }.randomElement(using: &rng)!
+        let options = item.answers.shuffled(using: &rng)
+        return Question(
+            id: item.text, text: item.text, options: options + [Self.unknown],
+            kind: .knowledge(level, right: options.firstIndex(of: item.answers[0])!)
+        )
+    }
+
+    private func uncertainty(of question: Level, _ shares: [Double]) -> Double {
+        let chance = zip(Level.allCases, shares).reduce(0) { $0 + $1.1 * Self.chance(of: $1.0, knowing: question) }
+        return abs(chance - 0.5)
     }
 }

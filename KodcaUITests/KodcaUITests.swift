@@ -11,6 +11,9 @@ final class KodcaUITests: XCTestCase {
         app.launch()
     }
 
+    /// Yeni başlayan: ilk üç soruda en alttaki deneyim, bilgi sorularında "Bilmiyorum".
+    private static let beginner = [0, 0, 0, 3, 3, 3, 3, 3, 3]
+
     private func solveSurvey(picks: [Int]) {
         app.buttons["Seviyemi bul"].tap()
         answer(picks: picks)
@@ -24,7 +27,7 @@ final class KodcaUITests: XCTestCase {
     }
 
     func testBeginnerSurveyQuizAndRelaunch() {
-        solveSurvey(picks: [0, 0, 3, 3, 3, 3])
+        solveSurvey(picks: Self.beginner)
         XCTAssertEqual(app.staticTexts["survey-result"].label, "Vibecoder")
         app.buttons["Kelimelere başla"].tap()
         XCTAssert(app.navigationBars["Bugün"].waitForExistence(timeout: 3))
@@ -44,8 +47,15 @@ final class KodcaUITests: XCTestCase {
     }
 
     func testExpertSurveySearchAndRetake() {
-        solveSurvey(picks: [3, 3, 1, 2, 0, 2])
+        // Usta biri soruların hiçbirini bilmese de "Junior" çıkmıyor; sonucu beğenmezse unvanını kendi seçiyor.
+        solveSurvey(picks: [4, 3, 4, 3, 3, 3, 3, 3, 3])
         XCTAssertEqual(app.staticTexts["survey-result"].label, "Developer")
+        app.buttons["pick-level"].tap()
+        let senior = app.buttons["pick-level-4"]
+        XCTAssert(senior.waitForExistence(timeout: 3))
+        reveal(senior).tap()
+        XCTAssert(app.buttons["Kelimelere başla"].waitForExistence(timeout: 3))
+        XCTAssertEqual(app.staticTexts["survey-result"].label, "Senior Developer")
         app.buttons["Kelimelere başla"].tap()
 
         let today = app.buttons["today-word"]
@@ -67,11 +77,11 @@ final class KodcaUITests: XCTestCase {
         XCTAssert(word.waitForExistence(timeout: 3))
         XCTAssertEqual(word.label, "Deploy")
 
-        // Anket yeniden çözülünce unvan değişiyor.
+        // Test yeniden çözülünce unvan değişiyor.
         app.openTab("Profil")
         XCTAssert(app.navigationBars["Profil"].waitForExistence(timeout: 3))
         reveal(app.buttons["retake-survey"]).tap()
-        answer(picks: [0, 0, 3, 3, 3, 3])
+        answer(picks: Self.beginner)
         app.buttons["Bu unvanla devam et"].tap()
         app.openTab("Bugün")
         XCTAssert(app.navigationBars["Bugün"].waitForExistence(timeout: 3))
@@ -79,7 +89,7 @@ final class KodcaUITests: XCTestCase {
     }
 
     func testSaveTermThenEraseEverything() {
-        solveSurvey(picks: [0, 0, 3, 3, 3, 3])
+        solveSurvey(picks: Self.beginner)
         app.buttons["Kelimelere başla"].tap()
 
         // Kaydedilen terim, Sözlük'te Kaydettiklerim altında duruyor.

@@ -13,7 +13,10 @@ struct SurveyView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var step: Step
-    @State private var answers: [Int: Int] = [:]
+    @State private var survey = Survey()
+    @State private var isPickingLevel = false
+    /// Unvanı testten değil, kendi seçiminden geldi.
+    @State private var hasPickedLevel = false
     @State private var isForward = true
     @State private var isAdvancing = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -37,6 +40,16 @@ struct SurveyView: View {
         }
         .foregroundStyle(Palette.ink)
         .sensoryFeedback(.selection, trigger: step)
+        .sheet(isPresented: $isPickingLevel) {
+            LevelPicker(current: shownLevel) { level in
+                hasPickedLevel = true
+                step = .result(level)
+            }
+        }
+    }
+
+    private var shownLevel: Level {
+        if case .result(let level) = step { level } else { survey.level }
     }
 
     private func go(to next: Step, forward: Bool = true) {
@@ -49,10 +62,10 @@ struct SurveyView: View {
     private func pick(_ option: Int, at index: Int) {
         guard !isAdvancing else { return }
         isAdvancing = true
-        answers[Survey.questions[index].id] = option
+        survey.answer(option, at: index)
         Task {
             try? await Task.sleep(for: .milliseconds(220))
-            go(to: index + 1 < Survey.questions.count ? .question(index + 1) : .result(Survey.level(for: answers)))
+            go(to: index + 1 < Survey.length ? .question(index + 1) : .result(survey.level))
             isAdvancing = false
         }
     }
@@ -71,7 +84,7 @@ struct SurveyView: View {
                 Text("Tamam demeden önce ne dediğini anla. Kodca, kod yazarken karşına çıkan terimleri seviyene göre, günde birkaç kelimeyle öğretir.")
                     .font(.copy)
                     .lineSpacing(5)
-                Text("6 kısa soru. Bilmediğin yerde “Bilmiyorum” de, sorun değil. Üyelik yok, cevapların telefonunda kalır.")
+                Text("\(Survey.backgroundCount) soru seni tanımak, \(Survey.knowledgeCount) soru bildiklerini görmek için. Sorular cevabına göre zorlaşır ya da kolaylaşır. Bilmediğin yerde “\(Survey.unknown)” de, sorun değil. Üyelik yok, cevapların kaydedilmez.")
                     .font(.small)
                     .lineSpacing(3)
                     .foregroundStyle(Palette.faded)
@@ -83,7 +96,8 @@ struct SurveyView: View {
     }
 
     private func question(at index: Int) -> some View {
-        let question = Survey.questions[index]
+        let question = survey.questions[index]
+        let picked = survey.picks.indices.contains(index) ? survey.picks[index] : nil
         return VStack(spacing: 0) {
             HStack {
                 Button {
@@ -101,7 +115,7 @@ struct SurveyView: View {
                 }
                 .accessibilityLabel(index == 0 && isRetake ? "Kapat" : "Geri")
                 Spacer()
-                Text("\(index + 1) / \(Survey.questions.count)")
+                Text("\(index + 1) / \(Survey.length)")
                     .font(.label)
                     .foregroundStyle(Palette.faded)
             }
@@ -116,7 +130,7 @@ struct SurveyView: View {
                         .padding(.bottom, 16)
                         .accessibilityAddTraits(.isHeader)
                     ForEach(Array(question.options.enumerated()), id: \.offset) { pick, option in
-                        ChoiceRow(text: option.text, mark: answers[question.id] == pick ? .picked : .none) {
+                        ChoiceRow(text: option, mark: picked == pick ? .picked : .none) {
                             self.pick(pick, at: index)
                         }
                         .accessibilityIdentifier("survey-option-\(pick)")
@@ -142,6 +156,9 @@ struct SurveyView: View {
                         .padding(.top, 8)
                 }
                 .levelCard(level)
+                if !hasPickedLevel {
+                    Text("\(Survey.knowledgeCount) bilgi sorusundan \(survey.rightCount) doğru. Unvanın buna ve deneyimine bakarak çıktı.")
+                }
                 if let next = level.next {
                     Text("Sıradaki unvan \(next.title). Bu seviyenin \(model.needed(at: level)) terimini öğrenince senin.")
                         .foregroundStyle(Palette.faded)
@@ -153,6 +170,9 @@ struct SurveyView: View {
                 if isRetake { dismiss() }
             }
             .buttonStyle(.ink)
+            Button("Unvanımı kendim seçeyim") { isPickingLevel = true }
+                .buttonStyle(.secondary)
+                .accessibilityIdentifier("pick-level")
         }
     }
 }
@@ -181,13 +201,13 @@ struct PinnedPage<Content: View, Footer: View>: View {
     }
 }
 
-/// Anket ve testte kullanılan şık.
+/// Seviye testinde ve günlük testte kullanılan şık.
 struct ChoiceRow: View {
     enum Mark { case none, picked, right, wrong, dimmed }
 
     let text: String
     let mark: Mark
-    /// Testte şıkların başındaki harf. Ankette doğru cevap olmadığı için harf de yok.
+    /// Günlük testte şıkların başındaki harf. Seviye testinde doğru cevap gösterilmediği için harf de yok.
     var letter: String?
     var showsResult = false
     let action: () -> Void

@@ -46,7 +46,7 @@ Xcode'da *Signing & Capabilities → + Capability → Enhanced Security* eklerse
 **Tanıtım metni**
 
 ```
-327 yazılım terimi, günlük hayattan benzetmelerle ve Türkçe. Ana ekranındaki widget her baktığında yeni bir kelime öğretir.
+400 yazılım terimi, günlük hayattan benzetmelerle ve Türkçe. Ana ekranındaki widget her baktığında yeni bir kelime öğretir.
 ```
 
 **Anahtar kelimeler**
@@ -63,7 +63,7 @@ Yapay zekan "commit atıp deploy edeyim mi?" diyor. Tamam demeden önce ne dedi�
 Kodca, kod yazmayı yapay zekayla öğrenenler için Türkçe bir yazılım sözlüğü. Node.js ne demek, CRUD ne işe yarar, API nedir? Kısa bir cümle ve günlük hayattan bir benzetmeyle öğrenirsin.
 
 SÖZLÜK
-327 terim, 15 konu: programlama dilleri, framework'ler, araçlar, web, mobil, veritabanı, Git, güvenlik, yapay zeka, yayına alma, ekip ve iş hayatı. "nodejs ne demek" diye sorar gibi arayabilirsin.
+400 terim, 15 konu: programlama dilleri, framework'ler, araçlar, web, mobil, veritabanı, Git, güvenlik, yapay zeka, yayına alma, ekip ve iş hayatı. "nodejs ne demek" diye sorar gibi arayabilirsin.
 
 HER TERİMDE
 - Okunuşu ve sesli dinleme
@@ -75,7 +75,7 @@ WIDGET
 Ana ekranında ve kilit ekranında seviyene uygun bir terim durur, 4 saatte bir değişir.
 
 SEVİYENE GÖRE
-Altı soruluk anket unvanını bulur: Vibecoder, Junior Vibecoder, Junior Developer, Developer. Kısa testleri çözdükçe unvan atlarsın. Unuttuğun kelimeler doğru zamanda yeniden sorulur.
+Deneyimini ve bilgini ölçen dokuz soruluk test unvanını bulur: Vibecoder, Junior Vibecoder, Junior Developer, Developer, Senior Developer. İstersen unvanını kendin seçersin. Kısa testleri çözdükçe unvan atlarsın. Unuttuğun kelimeler doğru zamanda yeniden sorulur.
 
 GİZLİLİK
 Üyelik yok, reklam yok, takip yok. Sözlük internetsiz çalışır.
